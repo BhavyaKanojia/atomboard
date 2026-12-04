@@ -7,12 +7,19 @@ import sqlite3
 import uuid
 from typing import Any, Dict, List, Optional
 
+import tempfile
+
 DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "atomboard.db"
 
 
 def get_db_path() -> Path:
     custom = os.environ.get("ATOMBOARD_DB_PATH", "").strip()
-    return Path(custom) if custom else DEFAULT_DB_PATH
+    if custom:
+        return Path(custom)
+    # Vercel serverless filesystem (/var/task) is read-only; /tmp is writable.
+    if os.environ.get("VERCEL"):
+        return Path(tempfile.gettempdir()) / "atomboard.db"
+    return DEFAULT_DB_PATH
 
 
 @contextmanager
