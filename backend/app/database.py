@@ -47,237 +47,44 @@ def _new_id(prefix: str) -> str:
     return f"{prefix}-{uuid.uuid4().hex[:8]}"
 
 
-def build_seed_workspace() -> Dict[str, Any]:
+def build_empty_workspace() -> Dict[str, Any]:
+    board_id = _new_id("board")
+    todo_id = _new_id("list")
+    progress_id = _new_id("list")
+    done_id = _new_id("list")
+
     return {
         "version": 1,
-        "activeBoardId": "board-core-runtime",
+        "activeBoardId": board_id,
         "boards": [
             {
-                "id": "board-core-runtime",
-                "title": "Core Runtime Sprint",
-                "description": "Distributed scheduler, state-sync telemetry, and deterministic simulation runtime.",
-                "listIds": [
-                    "list-cr-backlog",
-                    "list-cr-progress",
-                    "list-cr-qa",
-                    "list-cr-done",
-                ],
-            },
-            {
-                "id": "board-hw-calibration",
-                "title": "Hardware Calibration & Bench Tests",
-                "description": "IMU drift profiling, thermal chamber sweeps, and HIL bench sign-offs.",
-                "listIds": [
-                    "list-hw-queue",
-                    "list-hw-rig",
-                    "list-hw-qa",
-                    "list-hw-done",
-                ],
-            },
+                "id": board_id,
+                "title": "My Board",
+                "description": "",
+                "listIds": [todo_id, progress_id, done_id],
+            }
         ],
         "lists": {
-            "list-cr-backlog": {
-                "id": "list-cr-backlog",
-                "boardId": "board-core-runtime",
-                "title": "Backlog",
-                "cardIds": ["card-cr-1", "card-cr-2"],
+            todo_id: {
+                "id": todo_id,
+                "boardId": board_id,
+                "title": "To Do",
+                "cardIds": [],
             },
-            "list-cr-progress": {
-                "id": "list-cr-progress",
-                "boardId": "board-core-runtime",
+            progress_id: {
+                "id": progress_id,
+                "boardId": board_id,
                 "title": "In Progress",
-                "cardIds": ["card-cr-3", "card-cr-4"],
+                "cardIds": [],
             },
-            "list-cr-qa": {
-                "id": "list-cr-qa",
-                "boardId": "board-core-runtime",
-                "title": "Verification / QA",
-                "cardIds": ["card-cr-5"],
-            },
-            "list-cr-done": {
-                "id": "list-cr-done",
-                "boardId": "board-core-runtime",
-                "title": "Done",
-                "cardIds": ["card-cr-6"],
-            },
-            "list-hw-queue": {
-                "id": "list-hw-queue",
-                "boardId": "board-hw-calibration",
-                "title": "Backlog",
-                "cardIds": ["card-hw-1"],
-            },
-            "list-hw-rig": {
-                "id": "list-hw-rig",
-                "boardId": "board-hw-calibration",
-                "title": "In Progress",
-                "cardIds": ["card-hw-2"],
-            },
-            "list-hw-qa": {
-                "id": "list-hw-qa",
-                "boardId": "board-hw-calibration",
-                "title": "Verification / QA",
-                "cardIds": ["card-hw-3"],
-            },
-            "list-hw-done": {
-                "id": "list-hw-done",
-                "boardId": "board-hw-calibration",
+            done_id: {
+                "id": done_id,
+                "boardId": board_id,
                 "title": "Done",
                 "cardIds": [],
             },
         },
-        "cards": {
-            "card-cr-1": {
-                "id": "card-cr-1",
-                "title": "Deterministic step-clock jitter guard",
-                "description": (
-                    "Add monotonic tick-drift assertions in the discrete-event physics kernel "
-                    "so multi-node replays stay bit-identical across x86 and ARM64."
-                ),
-                "priority": "High",
-                "tags": ["Simulation", "Control Plane"],
-                "dueDate": _offset_date_iso(4),
-                "checklist": [
-                    {"id": "chk-cr-1a", "text": "Define max tick skew threshold", "done": True},
-                    {"id": "chk-cr-1b", "text": "Wire drift telemetry counter", "done": False},
-                    {"id": "chk-cr-1c", "text": "Run 10k-cycle soak test", "done": False},
-                ],
-                "createdAt": "2026-11-28T09:00:00.000Z",
-            },
-            "card-cr-2": {
-                "id": "card-cr-2",
-                "title": "Document gRPC control-plane backpressure spec",
-                "description": (
-                    "Publish sequence diagrams and credit-window limits for telemetry subscribers "
-                    "connecting over lossy WAN links."
-                ),
-                "priority": "Low",
-                "tags": ["Docs", "Control Plane"],
-                "dueDate": _offset_date_iso(7),
-                "checklist": [
-                    {"id": "chk-cr-2a", "text": "Draft credit-window state machine", "done": True},
-                    {"id": "chk-cr-2b", "text": "Add failure mode examples", "done": False},
-                ],
-                "createdAt": "2026-11-29T11:30:00.000Z",
-            },
-            "card-cr-3": {
-                "id": "card-cr-3",
-                "title": "Fix ring-buffer wraparound race on telemetry flush",
-                "description": (
-                    "Under >40k msg/s burst load, consumer pointer can overtake producer slot "
-                    "during checkpoint snapshot. Switch to acquire/release atomic cursor."
-                ),
-                "priority": "Critical",
-                "tags": ["Bug", "Control Plane", "Telemetry"],
-                "dueDate": _offset_date_iso(-2),
-                "checklist": [
-                    {"id": "chk-cr-3a", "text": "Reproduce race in ThreadSanitizer", "done": True},
-                    {"id": "chk-cr-3b", "text": "Patch atomic cursor fence", "done": True},
-                    {"id": "chk-cr-3c", "text": "Verify zero dropped frames at 50k msg/s", "done": False},
-                    {"id": "chk-cr-3d", "text": "Merge regression test", "done": False},
-                ],
-                "createdAt": "2026-11-25T14:15:00.000Z",
-            },
-            "card-cr-4": {
-                "id": "card-cr-4",
-                "title": "Zero-copy shared-memory bridge for solver workers",
-                "description": (
-                    "Eliminate JSON serialization overhead between coordinator and C++ solver "
-                    "workers via fixed-size mmap ring descriptors."
-                ),
-                "priority": "High",
-                "tags": ["Simulation"],
-                "dueDate": _offset_date_iso(2),
-                "checklist": [
-                    {"id": "chk-cr-4a", "text": "Benchmark baseline IPC latency", "done": True},
-                    {"id": "chk-cr-4b", "text": "Implement mmap descriptor layout", "done": True},
-                    {"id": "chk-cr-4c", "text": "Handle worker crash cleanup", "done": False},
-                ],
-                "createdAt": "2026-11-26T16:40:00.000Z",
-            },
-            "card-cr-5": {
-                "id": "card-cr-5",
-                "title": "Validate watchdog failover under packet-loss fault injection",
-                "description": (
-                    "Run automated chaos suite with 15% packet drop and verify leader lease "
-                    "handoff completes under 350ms."
-                ),
-                "priority": "Critical",
-                "tags": ["Control Plane", "Simulation"],
-                "dueDate": _offset_date_iso(-1),
-                "checklist": [
-                    {"id": "chk-cr-5a", "text": "Configure tc-netem fault profile", "done": True},
-                    {"id": "chk-cr-5b", "text": "Capture p99 failover latency", "done": True},
-                    {"id": "chk-cr-5c", "text": "Sign off QA report", "done": False},
-                ],
-                "createdAt": "2026-11-24T08:20:00.000Z",
-            },
-            "card-cr-6": {
-                "id": "card-cr-6",
-                "title": "Upgrade deterministic PRNG seed propagation",
-                "description": (
-                    "Propagate root experiment seed down to every worker shard and embed seed "
-                    "hash in artifact metadata."
-                ),
-                "priority": "Medium",
-                "tags": ["Simulation", "Docs"],
-                "dueDate": _offset_date_iso(-3),
-                "checklist": [
-                    {"id": "chk-cr-6a", "text": "Add seed hash to manifest", "done": True},
-                    {"id": "chk-cr-6b", "text": "Verify replay parity", "done": True},
-                ],
-                "createdAt": "2026-11-20T10:00:00.000Z",
-            },
-            "card-hw-1": {
-                "id": "card-hw-1",
-                "title": "6-axis IMU thermal drift sweep (-10°C to +65°C)",
-                "description": (
-                    "Collect Allan variance curves across 5 temperature plateaus and fit "
-                    "second-order bias compensation coefficients."
-                ),
-                "priority": "High",
-                "tags": ["Calibration", "Firmware"],
-                "dueDate": _offset_date_iso(3),
-                "checklist": [
-                    {"id": "chk-hw-1a", "text": "Mount unit on thermal chamber plate", "done": True},
-                    {"id": "chk-hw-1b", "text": "Log 4-hour plateau samples", "done": False},
-                    {"id": "chk-hw-1c", "text": "Commit LUT to EEPROM image", "done": False},
-                ],
-                "createdAt": "2026-11-27T12:00:00.000Z",
-            },
-            "card-hw-2": {
-                "id": "card-hw-2",
-                "title": "Resolve SPI DMA framing glitch on Rev-C carrier board",
-                "description": (
-                    "Logic analyzer shows occasional CS de-assertion 180ns early during 24MHz "
-                    "burst reads from ADC bank B."
-                ),
-                "priority": "Critical",
-                "tags": ["Firmware", "Bug"],
-                "dueDate": _offset_date_iso(-1),
-                "checklist": [
-                    {"id": "chk-hw-2a", "text": "Capture Saleae trace at 100MS/s", "done": True},
-                    {"id": "chk-hw-2b", "text": "Adjust DMA TX/RX teardown delay", "done": False},
-                    {"id": "chk-hw-2c", "text": "Verify 1M clean SPI frames", "done": False},
-                ],
-                "createdAt": "2026-11-26T09:45:00.000Z",
-            },
-            "card-hw-3": {
-                "id": "card-hw-3",
-                "title": "HIL power-rail brownout recovery bench test",
-                "description": (
-                    "Pulse 24V bus down to 14.5V for 40ms and confirm brownout ISR safely "
-                    "parks actuators and persists fault log."
-                ),
-                "priority": "Medium",
-                "tags": ["Calibration", "Telemetry"],
-                "dueDate": _offset_date_iso(1),
-                "checklist": [
-                    {"id": "chk-hw-3a", "text": "Program programmable DC load", "done": True},
-                    {"id": "chk-hw-3b", "text": "Verify actuator safe-state latency < 5ms", "done": True},
-                ],
-                "createdAt": "2026-11-28T15:10:00.000Z",
-            },
-        },
+        "cards": {},
     }
 
 
@@ -359,6 +166,11 @@ def init_db(db_path: Optional[Path] = None) -> None:
                 title TEXT NOT NULL,
                 position INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS workspaces (
+                id TEXT PRIMARY KEY,
+                state_json TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS cards (
                 id TEXT PRIMARY KEY,
                 list_id TEXT NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
@@ -376,7 +188,7 @@ def init_db(db_path: Optional[Path] = None) -> None:
 
         row = conn.execute("SELECT COUNT(*) AS cnt FROM boards;").fetchone()
         if row["cnt"] == 0:
-            _write_workspace_in_conn(conn, build_seed_workspace())
+            _write_workspace_in_conn(conn, build_empty_workspace())
 
 
 def get_workspace_state(db_path: Optional[Path] = None) -> Dict[str, Any]:
@@ -457,7 +269,45 @@ def replace_workspace_state(state: Dict[str, Any], db_path: Optional[Path] = Non
 
 
 def reset_workspace_state(db_path: Optional[Path] = None) -> Dict[str, Any]:
-    return replace_workspace_state(build_seed_workspace(), db_path)
+    return replace_workspace_state(build_empty_workspace(), db_path)
+
+
+def get_user_workspace_state(
+    workspace_id: str, db_path: Optional[Path] = None
+) -> Optional[Dict[str, Any]]:
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        row = conn.execute(
+            "SELECT state_json FROM workspaces WHERE id = ?;", (workspace_id,)
+        ).fetchone()
+        if not row:
+            return None
+        return json.loads(row["state_json"])
+
+
+def save_user_workspace_state(
+    workspace_id: str, state: Dict[str, Any], db_path: Optional[Path] = None
+) -> Dict[str, Any]:
+    init_db(db_path)
+    now = datetime.now(timezone.utc).isoformat()
+    with get_connection(db_path) as conn:
+        conn.execute(
+            """
+            INSERT INTO workspaces (id, state_json, updated_at)
+            VALUES (?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                state_json = excluded.state_json,
+                updated_at = excluded.updated_at;
+            """,
+            (workspace_id, json.dumps(state), now),
+        )
+    return state
+
+
+def reset_user_workspace_state(
+    workspace_id: str, db_path: Optional[Path] = None
+) -> Dict[str, Any]:
+    return save_user_workspace_state(workspace_id, build_empty_workspace(), db_path)
 
 
 def set_active_board(board_id: str, db_path: Optional[Path] = None) -> Optional[Dict[str, Any]]:

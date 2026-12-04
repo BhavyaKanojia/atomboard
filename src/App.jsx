@@ -26,7 +26,7 @@ export default function App() {
     updateCard,
     deleteCard,
     moveCard,
-    resetDemoData,
+    resetWorkspace,
     importState,
   } = useBoardStorage()
 
@@ -101,8 +101,8 @@ export default function App() {
         visibleCardsCount={visibleCardsCount}
         onOpenSummary={() => setIsSummaryOpen(true)}
         onOpenJsonModal={() => setIsJsonModalOpen(true)}
-        onResetDemoData={() => {
-          resetDemoData()
+        onResetWorkspace={() => {
+          resetWorkspace()
           setSearchQuery('')
           setPriorityFilter('All')
           setSelectedCard(null)
@@ -115,7 +115,7 @@ export default function App() {
             <span className="inline-flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
               <span>
-                Corrupted localStorage data was detected and safely restored to default demo boards.
+                Corrupted localStorage data was detected and safely reset to a clean workspace.
               </span>
             </span>
             <button

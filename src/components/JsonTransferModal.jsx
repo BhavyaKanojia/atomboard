@@ -138,7 +138,7 @@ export default function JsonTransferModal({ isOpen, onClose, state, onImport }) 
             <div className="space-y-3">
               <p className="text-xs text-zinc-500">
                 Full portable snapshot of all boards, lists, cards, and active board state (
-                <code className="font-mono text-zinc-700">atomboard_state_v1</code>).
+                <code className="font-mono text-zinc-700">atomboard_state_v2</code>).
               </p>
               <textarea
                 readOnly

@@ -30,7 +30,7 @@ export default function TopBar({
   visibleCardsCount,
   onOpenSummary,
   onOpenJsonModal,
-  onResetDemoData,
+  onResetWorkspace,
 }) {
   const [isCreatingBoard, setIsCreatingBoard] = useState(false)
   const [newBoardTitle, setNewBoardTitle] = useState('')
@@ -277,12 +277,12 @@ export default function TopBar({
           </button>
 
           {confirmReset ? (
-            <div className="flex items-center gap-1 rounded-xl border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-xs backdrop-blur-md">
-              <span className="font-medium text-amber-800">Reset demo?</span>
+            <div className="flex items-center gap-1 rounded-xl border border-rose-500/20 bg-rose-500/10 px-2.5 py-1 text-xs backdrop-blur-md">
+              <span className="font-medium text-rose-700">Clear workspace?</span>
               <button
                 type="button"
                 onClick={() => {
-                  onResetDemoData()
+                  onResetWorkspace()
                   setConfirmReset(false)
                 }}
                 className="rounded-lg bg-zinc-900 px-1.5 py-0.5 font-semibold text-white hover:bg-zinc-800"
@@ -301,11 +301,11 @@ export default function TopBar({
             <button
               type="button"
               onClick={() => setConfirmReset(true)}
-              title="Reset workspace back to seeded demo boards"
+              title="Clear workspace and start with a fresh empty board"
               className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.07] bg-white/65 px-2.5 py-1.5 text-xs font-medium text-zinc-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] transition hover:border-black/15 hover:bg-white hover:text-zinc-900"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>Reset Demo Data</span>
+              <span>Clear Workspace</span>
             </button>
           )}
         </div>

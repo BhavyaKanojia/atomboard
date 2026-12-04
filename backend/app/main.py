@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 import os
 from pathlib import Path
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from .analytics import build_board_snapshot, summarize_with_groq_or_fallback
@@ -18,12 +18,15 @@ from .database import (
     delete_board,
     delete_card,
     delete_list,
+    get_user_workspace_state,
     get_workspace_state,
     init_db,
     move_card,
     reorder_lists,
     replace_workspace_state,
+    reset_user_workspace_state,
     reset_workspace_state,
+    save_user_workspace_state,
     set_active_board,
     update_board,
     update_card,
@@ -77,17 +80,26 @@ def health():
 
 
 @app.get("/api/state", response_model=WorkspaceState)
-def read_state():
+def read_state(workspaceId: str | None = Query(default=None)):
+    if workspaceId:
+        user_state = get_user_workspace_state(workspaceId)
+        if not user_state:
+            raise HTTPException(status_code=404, detail="Workspace not found")
+        return user_state
     return get_workspace_state()
 
 
 @app.put("/api/state", response_model=WorkspaceState)
-def sync_state(payload: WorkspaceState):
+def sync_state(payload: WorkspaceState, workspaceId: str | None = Query(default=None)):
+    if workspaceId:
+        return save_user_workspace_state(workspaceId, payload.model_dump())
     return replace_workspace_state(payload.model_dump())
 
 
 @app.post("/api/reset", response_model=WorkspaceState)
-def reset_state():
+def reset_state(workspaceId: str | None = Query(default=None)):
+    if workspaceId:
+        return reset_user_workspace_state(workspaceId)
     return reset_workspace_state()
 
 

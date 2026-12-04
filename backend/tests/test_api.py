@@ -13,7 +13,7 @@ def client(tmp_path, monkeypatch):
         yield test_client
 
 
-def test_health_and_initial_seed(client):
+def test_health_and_empty_initial_workspace(client):
     health = client.get("/api/health")
     assert health.status_code == 200
     assert health.json()["status"] == "ok"
@@ -22,9 +22,61 @@ def test_health_and_initial_seed(client):
     res = client.get("/api/state")
     assert res.status_code == 200
     state = res.json()
-    assert len(state["boards"]) == 2
-    assert state["boards"][0]["title"] == "Core Runtime Sprint"
-    assert len(state["cards"]) == 9
+    assert len(state["boards"]) == 1
+    assert state["boards"][0]["title"] == "My Board"
+    assert len(state["cards"]) == 0
+
+
+def test_per_user_workspace_isolation_and_persistence(client):
+    # Brand-new workspaceId does not exist yet
+    missing = client.get("/api/state?workspaceId=ws-user-a")
+    assert missing.status_code == 404
+
+    # User A saves their own workspace
+    payload_a = {
+        "version": 1,
+        "activeBoardId": "board-a",
+        "boards": [
+            {
+                "id": "board-a",
+                "title": "User A Board",
+                "description": "",
+                "listIds": ["list-a"],
+            }
+        ],
+        "lists": {
+            "list-a": {
+                "id": "list-a",
+                "boardId": "board-a",
+                "title": "To Do",
+                "cardIds": ["card-a"],
+            }
+        },
+        "cards": {
+            "card-a": {
+                "id": "card-a",
+                "title": "User A Task",
+                "description": "",
+                "priority": "High",
+                "tags": [],
+                "dueDate": "",
+                "checklist": [],
+                "createdAt": "2026-12-04T00:00:00.000Z",
+            }
+        },
+    }
+    put_res = client.put("/api/state?workspaceId=ws-user-a", json=payload_a)
+    assert put_res.status_code == 200
+
+    # User A reloads and gets their saved data
+    reload_a = client.get("/api/state?workspaceId=ws-user-a")
+    assert reload_a.status_code == 200
+    assert reload_a.json()["boards"][0]["title"] == "User A Board"
+    assert "card-a" in reload_a.json()["cards"]
+
+    # User B is still brand new (404, no leak from User A)
+    user_b = client.get("/api/state?workspaceId=ws-user-b")
+    assert user_b.status_code == 404
 
 
 def test_board_list_card_crud_and_move(client):
@@ -93,4 +145,5 @@ def test_summarize_fallback_and_reset(client):
 
     reset_res = client.post("/api/reset")
     assert reset_res.status_code == 200
-    assert len(reset_res.json()["boards"]) == 2
+    assert len(reset_res.json()["boards"]) == 1
+    assert len(reset_res.json()["cards"]) == 0

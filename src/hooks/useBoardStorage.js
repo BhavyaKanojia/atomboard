@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { createSeedState } from '../data/seedBoards'
+import { createFreshWorkspaceState } from '../data/seedBoards'
 import { reorderListIds, moveCardInLists } from '../utils/reorder'
 
-export const STORAGE_KEY = 'atomboard_state_v1'
+export const STORAGE_KEY = 'atomboard_state_v2'
+export const WORKSPACE_ID_KEY = 'atomboard_workspace_id'
 export const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 
 function createId(prefix) {
@@ -98,20 +99,33 @@ export function validateAtomBoardState(raw) {
   }
 }
 
+function getOrCreateWorkspaceId() {
+  try {
+    const existing = localStorage.getItem(WORKSPACE_ID_KEY)
+    if (existing && existing.trim()) return existing.trim()
+    const created = createId('ws')
+    localStorage.setItem(WORKSPACE_ID_KEY, created)
+    return created
+  } catch {
+    return createId('ws')
+  }
+}
+
 function loadInitialState() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
     if (!saved) {
-      return { initial: createSeedState(), recovered: false }
+      return { initial: createFreshWorkspaceState(), recovered: false }
     }
     const parsed = JSON.parse(saved)
     return { initial: validateAtomBoardState(parsed), recovered: false }
   } catch {
-    return { initial: createSeedState(), recovered: true }
+    return { initial: createFreshWorkspaceState(), recovered: true }
   }
 }
 
 export function useBoardStorage() {
+  const [workspaceId] = useState(() => getOrCreateWorkspaceId())
   const [{ initial, recovered }] = useState(() => loadInitialState())
   const [state, setState] = useState(initial)
   const [storageRecovered, setStorageRecovered] = useState(recovered)
@@ -126,7 +140,7 @@ export function useBoardStorage() {
     }
   }, [state])
 
-  // Probe FastAPI + SQLite backend once on mount; fall back silently to localStorage
+  // Probe FastAPI + SQLite backend once on mount; isolate each browser by workspaceId
   useEffect(() => {
     let cancelled = false
     const controller = new AbortController()
@@ -147,9 +161,20 @@ export function useBoardStorage() {
           return
         }
 
-        const stateRes = await fetch(`${API_BASE_URL}/api/state`, {
-          signal: controller.signal,
-        })
+        const stateRes = await fetch(
+          `${API_BASE_URL}/api/state?workspaceId=${encodeURIComponent(workspaceId)}`,
+          { signal: controller.signal }
+        )
+
+        if (stateRes.status === 404) {
+          // Brand-new workspaceId on backend: keep local state and sync it to SQLite
+          if (!cancelled) {
+            skipNextSyncRef.current = false
+            setSyncStatus('sqlite')
+          }
+          return
+        }
+
         if (!stateRes.ok) {
           if (!cancelled) setSyncStatus('local')
           return
@@ -173,7 +198,7 @@ export function useBoardStorage() {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [])
+  }, [workspaceId])
 
   // Debounced sync to SQLite when backend is connected
   useEffect(() => {
@@ -185,11 +210,14 @@ export function useBoardStorage() {
 
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/state`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(state),
-        })
+        const res = await fetch(
+          `${API_BASE_URL}/api/state?workspaceId=${encodeURIComponent(workspaceId)}`,
+          {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(state),
+          }
+        )
         if (!res.ok) {
           setSyncStatus('local')
         }
@@ -199,7 +227,7 @@ export function useBoardStorage() {
     }, 250)
 
     return () => clearTimeout(timer)
-  }, [state, syncStatus])
+  }, [state, syncStatus, workspaceId])
 
   const activeBoard =
     state.boards.find((b) => b.id === state.activeBoardId) || state.boards[0]
@@ -466,8 +494,8 @@ export function useBoardStorage() {
     })
   }, [])
 
-  const resetDemoData = useCallback(() => {
-    const fresh = createSeedState()
+  const resetWorkspace = useCallback(() => {
+    const fresh = createFreshWorkspaceState()
     setState(fresh)
     setStorageRecovered(false)
   }, [])
@@ -497,7 +525,7 @@ export function useBoardStorage() {
     updateCard,
     deleteCard,
     moveCard,
-    resetDemoData,
+    resetWorkspace,
     importState,
   }
 }
