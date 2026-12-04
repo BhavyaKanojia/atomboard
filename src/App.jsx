@@ -76,7 +76,12 @@ export default function App() {
       : null
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
+    <div className="atom-glass-canvas relative flex h-screen flex-col overflow-hidden text-zinc-100">
+      {/* Subtle architectural dot grid and ambient monochrome light orbs for glass refraction */}
+      <div className="atom-dot-grid pointer-events-none absolute inset-0 opacity-60" />
+      <div className="pointer-events-none absolute -top-32 left-1/4 h-96 w-96 rounded-full bg-white/[0.035] blur-3xl" />
+      <div className="pointer-events-none absolute bottom-0 right-1/4 h-[28rem] w-[28rem] rounded-full bg-zinc-300/[0.03] blur-3xl" />
+
       <TopBar
         boards={state.boards}
         activeBoard={activeBoard}
@@ -105,10 +110,10 @@ export default function App() {
       />
 
       {storageRecovered && (
-        <div className="border-b border-amber-500/30 bg-amber-950/50 px-4 py-2 text-xs text-amber-200 sm:px-6">
+        <div className="relative z-10 border-b border-white/10 bg-white/[0.04] px-4 py-2 text-xs text-zinc-200 backdrop-blur-md sm:px-6">
           <div className="mx-auto flex max-w-[1800px] items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300/90" />
               <span>
                 Corrupted localStorage data was detected and safely restored to default demo boards.
               </span>
@@ -117,7 +122,7 @@ export default function App() {
               type="button"
               onClick={dismissStorageWarning}
               aria-label="Dismiss storage recovery notice"
-              className="rounded p-1 hover:bg-amber-900/60"
+              className="rounded-lg p-1 text-zinc-400 transition hover:bg-white/10 hover:text-zinc-100"
             >
               <X className="h-3.5 w-3.5" />
             </button>

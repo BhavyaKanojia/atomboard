@@ -67,27 +67,28 @@ export default function TopBar({
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-zinc-950/60 backdrop-blur-2xl shadow-[inset_0_-1px_0_rgba(255,255,255,0.03)]">
       <div className="mx-auto flex max-w-[1800px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         {/* Left: Brand & Board Controls */}
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-sky-500/30 bg-sky-500/10 text-sky-400 shadow-inner">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-zinc-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]">
               <Atom className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-base font-bold tracking-tight text-slate-100">
+                <span className="text-base font-semibold tracking-tight text-zinc-100">
                   AtomBoard
                 </span>
-                <span className="hidden rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-slate-400 sm:inline-block">
+                <span className="hidden rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-400 sm:inline-block">
                   R&amp;D
                 </span>
                 {syncStatus === 'sqlite' && (
                   <span
                     title="Synced with FastAPI + SQLite backend"
-                    className="hidden rounded border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-300 md:inline-block"
+                    className="hidden items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-300 md:inline-flex"
                   >
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/80" />
                     SQLite
                   </span>
                 )}
@@ -95,7 +96,7 @@ export default function TopBar({
             </div>
           </div>
 
-          <div className="hidden h-6 w-px bg-slate-800 sm:block" />
+          <div className="hidden h-5 w-px bg-white/10 sm:block" />
 
           {/* Board Switcher or Inline Rename */}
           {isRenamingBoard ? (
@@ -109,12 +110,12 @@ export default function TopBar({
                   if (e.key === 'Escape') setIsRenamingBoard(false)
                 }}
                 aria-label="Rename board"
-                className="w-52 rounded-lg border border-sky-500 bg-slate-900 px-2.5 py-1.5 text-sm font-medium text-slate-100 outline-none"
+                className="glass-input w-52 rounded-xl px-2.5 py-1.5 text-sm font-medium text-zinc-100"
               />
               <button
                 type="submit"
                 title="Save board name"
-                className="rounded-lg bg-sky-600 p-1.5 text-white hover:bg-sky-500"
+                className="rounded-xl bg-white/90 p-1.5 text-zinc-950 transition hover:bg-white"
               >
                 <Check className="h-4 w-4" />
               </button>
@@ -122,7 +123,7 @@ export default function TopBar({
                 type="button"
                 onClick={() => setIsRenamingBoard(false)}
                 title="Cancel rename"
-                className="rounded-lg border border-slate-700 bg-slate-900 p-1.5 text-slate-400 hover:text-slate-200"
+                className="rounded-xl border border-white/10 bg-white/[0.04] p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-zinc-100"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -134,7 +135,7 @@ export default function TopBar({
                   aria-label="Active board"
                   value={activeBoard.id}
                   onChange={(e) => onSelectBoard(e.target.value)}
-                  className="appearance-none rounded-lg border border-slate-700/80 bg-slate-900 py-1.5 pl-3 pr-8 text-sm font-medium text-slate-100 transition hover:border-slate-600 focus:border-sky-500 focus:outline-none"
+                  className="glass-input appearance-none rounded-xl py-1.5 pl-3 pr-8 text-sm font-medium text-zinc-100 hover:border-white/20"
                 >
                   {boards.map((board) => (
                     <option key={board.id} value={board.id}>
@@ -142,21 +143,21 @@ export default function TopBar({
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
               </div>
 
               <button
                 type="button"
                 onClick={startRename}
                 title="Rename active board"
-                className="rounded-lg border border-slate-800 bg-slate-900/70 p-1.5 text-slate-400 transition hover:border-slate-700 hover:text-slate-200"
+                className="rounded-xl border border-white/[0.08] bg-white/[0.04] p-1.5 text-zinc-400 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-zinc-100"
               >
                 <Pencil className="h-4 w-4" />
               </button>
 
               {boards.length > 1 && (
                 confirmDeleteBoard ? (
-                  <div className="flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-950/50 px-2 py-1 text-xs">
+                  <div className="flex items-center gap-1 rounded-xl border border-rose-400/25 bg-rose-500/10 px-2 py-1 text-xs backdrop-blur-md">
                     <span className="text-rose-200">Delete board?</span>
                     <button
                       type="button"
@@ -164,14 +165,14 @@ export default function TopBar({
                         onDeleteBoard(activeBoard.id)
                         setConfirmDeleteBoard(false)
                       }}
-                      className="rounded bg-rose-600 px-1.5 py-0.5 font-medium text-white hover:bg-rose-500"
+                      className="rounded-lg bg-rose-500/80 px-1.5 py-0.5 font-medium text-white hover:bg-rose-500"
                     >
                       Yes
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteBoard(false)}
-                      className="rounded px-1.5 py-0.5 text-slate-300 hover:text-white"
+                      className="rounded-lg px-1.5 py-0.5 text-zinc-300 hover:text-white"
                     >
                       No
                     </button>
@@ -181,7 +182,7 @@ export default function TopBar({
                     type="button"
                     onClick={() => setConfirmDeleteBoard(true)}
                     title="Delete active board"
-                    className="rounded-lg border border-slate-800 bg-slate-900/70 p-1.5 text-slate-400 transition hover:border-rose-500/40 hover:text-rose-400"
+                    className="rounded-xl border border-white/[0.08] bg-white/[0.04] p-1.5 text-zinc-400 transition hover:border-rose-400/30 hover:bg-rose-500/10 hover:text-rose-300"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -191,7 +192,7 @@ export default function TopBar({
               <button
                 type="button"
                 onClick={() => setIsCreatingBoard((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-sky-500/50 hover:text-sky-300"
+                className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.05] px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-white/20 hover:bg-white/[0.1] hover:text-white"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>New Board</span>
@@ -203,21 +204,21 @@ export default function TopBar({
         {/* Center: Search & Priority Filter */}
         <div className="flex flex-1 flex-wrap items-center gap-2 lg:max-w-xl lg:justify-center">
           <div className="relative min-w-[200px] flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Search title, description, or tag..."
               aria-label="Search cards"
-              className="w-full rounded-lg border border-slate-800 bg-slate-900/90 py-1.5 pl-9 pr-8 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+              className="glass-input w-full rounded-xl py-1.5 pl-9 pr-8 text-sm text-zinc-100 placeholder:text-zinc-500"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => onSearchChange('')}
                 aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-200"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-200"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -228,7 +229,7 @@ export default function TopBar({
             aria-label="Filter by priority"
             value={priorityFilter}
             onChange={(e) => onPriorityFilterChange(e.target.value)}
-            className="rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-sm text-slate-200 focus:border-sky-500 focus:outline-none"
+            className="glass-input rounded-xl px-2.5 py-1.5 text-sm text-zinc-200 hover:border-white/20"
           >
             <option value="All">All Priorities</option>
             {PRIORITY_OPTIONS.map((priority) => (
@@ -245,7 +246,7 @@ export default function TopBar({
                 onSearchChange('')
                 onPriorityFilterChange('All')
               }}
-              className="inline-flex items-center gap-1 rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-1.5 text-xs font-medium text-sky-300 hover:bg-sky-500/20"
+              className="inline-flex items-center gap-1 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs font-medium text-zinc-100 transition hover:bg-white/15"
             >
               <span>
                 {visibleCardsCount}/{totalCardsCount}
@@ -260,7 +261,7 @@ export default function TopBar({
           <button
             type="button"
             onClick={onOpenSummary}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-500 px-3 py-1.5 text-sm font-semibold text-white shadow-sm shadow-sky-500/20 transition hover:from-sky-400 hover:to-indigo-400"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white/90 px-3 py-1.5 text-sm font-semibold text-zinc-950 shadow-[0_0_24px_rgba(255,255,255,0.12)] transition hover:bg-white"
           >
             <Sparkles className="h-4 w-4" />
             <span>Summarize Board</span>
@@ -269,29 +270,29 @@ export default function TopBar({
           <button
             type="button"
             onClick={onOpenJsonModal}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-600 hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-white/20 hover:bg-white/[0.09]"
           >
-            <Download className="h-3.5 w-3.5 text-slate-400" />
+            <Download className="h-3.5 w-3.5 text-zinc-400" />
             <span>Export / Import</span>
           </button>
 
           {confirmReset ? (
-            <div className="flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-950/50 px-2.5 py-1 text-xs">
-              <span className="text-amber-200">Reset demo?</span>
+            <div className="flex items-center gap-1 rounded-xl border border-amber-300/25 bg-amber-300/10 px-2.5 py-1 text-xs backdrop-blur-md">
+              <span className="text-amber-100">Reset demo?</span>
               <button
                 type="button"
                 onClick={() => {
                   onResetDemoData()
                   setConfirmReset(false)
                 }}
-                className="rounded bg-amber-500 px-1.5 py-0.5 font-semibold text-slate-950 hover:bg-amber-400"
+                className="rounded-lg bg-white/90 px-1.5 py-0.5 font-semibold text-zinc-950 hover:bg-white"
               >
                 Confirm
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmReset(false)}
-                className="rounded px-1.5 py-0.5 text-slate-300 hover:text-white"
+                className="rounded-lg px-1.5 py-0.5 text-zinc-300 hover:text-white"
               >
                 Cancel
               </button>
@@ -301,7 +302,7 @@ export default function TopBar({
               type="button"
               onClick={() => setConfirmReset(true)}
               title="Reset workspace back to seeded demo boards"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-1.5 text-xs font-medium text-slate-400 transition hover:border-amber-500/40 hover:text-amber-300"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-zinc-400 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-zinc-200"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Reset Demo Data</span>
@@ -312,7 +313,7 @@ export default function TopBar({
 
       {/* Inline New Board Bar */}
       {isCreatingBoard && (
-        <div className="border-t border-slate-800/80 bg-slate-900/90 px-4 py-3 sm:px-6">
+        <div className="border-t border-white/[0.08] bg-black/30 px-4 py-3 backdrop-blur-xl sm:px-6">
           <form
             onSubmit={handleCreateSubmit}
             className="mx-auto flex max-w-[1800px] flex-wrap items-center gap-3"
@@ -323,28 +324,28 @@ export default function TopBar({
               value={newBoardTitle}
               onChange={(e) => setNewBoardTitle(e.target.value)}
               placeholder="New board title (e.g., Propulsion Telemetry v2)..."
-              className="min-w-[240px] flex-1 max-w-md rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+              className="glass-input min-w-[240px] max-w-md flex-1 rounded-xl px-3 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-500"
             />
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-300">
               <input
                 type="checkbox"
                 checked={withStarterLists}
                 onChange={(e) => setWithStarterLists(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-700 bg-slate-950 text-sky-500 focus:ring-sky-500"
+                className="h-4 w-4 rounded border-white/20 bg-black/40 accent-zinc-100"
               />
               <span>Pre-add default sprint columns (empty board when unchecked)</span>
             </label>
             <div className="flex items-center gap-2">
               <button
                 type="submit"
-                className="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-500"
+                className="rounded-xl bg-white/90 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-white"
               >
                 Create Board
               </button>
               <button
                 type="button"
                 onClick={() => setIsCreatingBoard(false)}
-                className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800"
+                className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-white/[0.08]"
               >
                 Cancel
               </button>

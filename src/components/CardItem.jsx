@@ -4,10 +4,22 @@ import { AlertTriangle, Calendar, CheckCircle2, CheckSquare, GripHorizontal } fr
 import { getChecklistStats, isCardOverdue, isDoneListTitle } from '../utils/boardAnalytics'
 
 const PRIORITY_STYLES = {
-  Critical: 'border-rose-500/40 bg-rose-500/15 text-rose-300',
-  High: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
-  Medium: 'border-sky-500/40 bg-sky-500/15 text-sky-300',
-  Low: 'border-slate-600/50 bg-slate-800 text-slate-300',
+  Critical: {
+    badge: 'border-rose-400/25 bg-rose-400/[0.08] text-rose-200/90',
+    dot: 'bg-rose-400',
+  },
+  High: {
+    badge: 'border-amber-300/20 bg-amber-300/[0.07] text-amber-200/90',
+    dot: 'bg-amber-300',
+  },
+  Medium: {
+    badge: 'border-white/15 bg-white/[0.06] text-zinc-200',
+    dot: 'bg-zinc-200',
+  },
+  Low: {
+    badge: 'border-white/[0.08] bg-white/[0.03] text-zinc-400',
+    dot: 'bg-zinc-500',
+  },
 }
 
 function CardContent({ card, listTitle }) {
@@ -15,22 +27,23 @@ function CardContent({ card, listTitle }) {
   const doneColumn = isDoneListTitle(listTitle)
   const { total, completed } = getChecklistStats(card.checklist)
   const progressPct = total > 0 ? Math.round((completed / total) * 100) : 0
-  const priorityClass = PRIORITY_STYLES[card.priority] || PRIORITY_STYLES.Medium
+  const priorityStyle = PRIORITY_STYLES[card.priority] || PRIORITY_STYLES.Medium
 
   return (
     <div className="space-y-2.5">
-      {/* Top row: priority & subtle drag cue */}
+      {/* Top row: minimal priority pill & subtle drag cue */}
       <div className="flex items-center justify-between gap-2">
         <span
-          className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold tracking-wide ${priorityClass}`}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium tracking-wide ${priorityStyle.badge}`}
         >
+          <span className={`h-1.5 w-1.5 rounded-full ${priorityStyle.dot}`} />
           {card.priority}
         </span>
-        <GripHorizontal className="h-4 w-4 text-slate-600 opacity-0 transition group-hover:opacity-100" />
+        <GripHorizontal className="h-4 w-4 text-zinc-500 opacity-0 transition group-hover:opacity-100" />
       </div>
 
       {/* Title */}
-      <h4 className="text-sm font-medium leading-snug text-slate-100">
+      <h4 className="text-sm font-medium leading-snug text-zinc-100">
         {card.title}
       </h4>
 
@@ -40,7 +53,7 @@ function CardContent({ card, listTitle }) {
           {card.tags.map((tag) => (
             <span
               key={tag}
-              className="rounded border border-slate-700/80 bg-slate-950/70 px-1.5 py-0.5 font-mono text-[10px] text-slate-300"
+              className="rounded-md border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-zinc-300"
             >
               {tag}
             </span>
@@ -54,20 +67,20 @@ function CardContent({ card, listTitle }) {
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             {card.dueDate ? (
               <span
-                className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[11px] ${
+                className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[11px] ${
                   overdue
-                    ? 'border border-rose-500/40 bg-rose-500/15 font-semibold text-rose-300'
+                    ? 'border border-rose-400/25 bg-rose-400/10 font-medium text-rose-200'
                     : doneColumn
-                      ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                      : 'text-slate-400'
+                      ? 'border border-emerald-400/20 bg-emerald-400/[0.07] text-emerald-200/90'
+                      : 'text-zinc-400'
                 }`}
               >
                 {overdue ? (
-                  <AlertTriangle className="h-3 w-3 text-rose-400" />
+                  <AlertTriangle className="h-3 w-3 text-rose-300" />
                 ) : doneColumn ? (
-                  <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                  <CheckCircle2 className="h-3 w-3 text-emerald-300" />
                 ) : (
-                  <Calendar className="h-3 w-3 text-slate-500" />
+                  <Calendar className="h-3 w-3 text-zinc-500" />
                 )}
                 <span>{card.dueDate}</span>
                 {overdue && <span className="ml-0.5 uppercase">Overdue</span>}
@@ -79,7 +92,7 @@ function CardContent({ card, listTitle }) {
             {total > 0 && (
               <span
                 className={`inline-flex items-center gap-1 font-mono text-[11px] ${
-                  completed === total ? 'text-emerald-400' : 'text-slate-400'
+                  completed === total ? 'text-emerald-300' : 'text-zinc-400'
                 }`}
               >
                 <CheckSquare className="h-3 w-3" />
@@ -91,10 +104,10 @@ function CardContent({ card, listTitle }) {
           </div>
 
           {total > 0 && (
-            <div className="h-1 w-full overflow-hidden rounded-full bg-slate-800">
+            <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.08]">
               <div
                 className={`h-full transition-all duration-300 ${
-                  completed === total ? 'bg-emerald-500' : 'bg-sky-500'
+                  completed === total ? 'bg-emerald-300/80' : 'bg-white/75'
                 }`}
                 style={{ width: `${progressPct}%` }}
               />
@@ -108,7 +121,7 @@ function CardContent({ card, listTitle }) {
 
 export function CardOverlay({ card, listTitle }) {
   return (
-    <div className="w-[296px] rotate-2 cursor-grabbing rounded-xl border border-sky-400/70 bg-slate-900 p-3.5 shadow-2xl shadow-slate-950/90 ring-2 ring-sky-500/20">
+    <div className="glass-modal w-[296px] rotate-2 cursor-grabbing rounded-xl border-white/25 p-3.5">
       <CardContent card={card} listTitle={listTitle} />
     </div>
   )
@@ -151,10 +164,10 @@ export default function CardItem({ card, listId, listTitle, onOpenCard }) {
           onOpenCard(card.id, listId)
         }
       }}
-      className={`group cursor-pointer select-none rounded-xl border p-3.5 transition ${
+      className={`group cursor-pointer select-none rounded-xl p-3.5 transition ${
         isDragging
-          ? 'border-dashed border-sky-500/60 bg-slate-900/40 opacity-40'
-          : 'border-slate-800 bg-slate-900/95 shadow-sm hover:border-sky-500/50 hover:bg-slate-900'
+          ? 'border border-dashed border-white/25 bg-white/[0.03] opacity-40'
+          : 'glass-card'
       }`}
     >
       <CardContent card={card} listTitle={listTitle} />
