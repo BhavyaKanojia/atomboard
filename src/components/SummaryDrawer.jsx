@@ -1,0 +1,306 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  Activity,
+  AlertOctagon,
+  Check,
+  Copy,
+  Cpu,
+  ListChecks,
+  RefreshCw,
+  Sparkles,
+  X,
+} from 'lucide-react'
+import { analyzeBoardLocally, buildBoardSnapshot } from '../utils/boardAnalytics'
+
+export default function SummaryDrawer({ isOpen, onClose, board, lists, cards }) {
+  const [loading, setLoading] = useState(false)
+  const [digest, setDigest] = useState(null)
+  const [copied, setCopied] = useState(false)
+
+  const snapshot = useMemo(
+    () => (isOpen && board ? buildBoardSnapshot(board, lists, cards) : null),
+    [isOpen, board, lists, cards]
+  )
+
+  const localFallback = useMemo(
+    () => (snapshot ? analyzeBoardLocally(snapshot) : null),
+    [snapshot]
+  )
+
+  const generateSummary = useCallback(async () => {
+    if (!snapshot) return
+    const fallback = analyzeBoardLocally(snapshot)
+    setLoading(true)
+
+    try {
+      const response = await fetch('/api/summarize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ snapshot }),
+      })
+
+      if (!response.ok) {
+        setDigest(fallback)
+        return
+      }
+
+      const data = await response.json()
+      if (
+        data &&
+        data.source === 'gemini' &&
+        Array.isArray(data.executivePulse) &&
+        Array.isArray(data.bottlenecksAndRisks) &&
+        Array.isArray(data.recommendedNextActions)
+      ) {
+        setDigest({
+          ...fallback,
+          source: 'gemini',
+          model: data.model || 'Gemini',
+          executivePulse: data.executivePulse,
+          bottlenecksAndRisks: data.bottlenecksAndRisks,
+          recommendedNextActions: data.recommendedNextActions,
+        })
+      } else {
+        setDigest(fallback)
+      }
+    } catch {
+      // Offline, local Vite dev server without Vercel API, or transient error:
+      // seamlessly render deterministic local summary with zero errors.
+      setDigest(fallback)
+    } finally {
+      setLoading(false)
+    }
+  }, [snapshot])
+
+  useEffect(() => {
+    if (isOpen && snapshot) {
+      generateSummary()
+    }
+  }, [isOpen, generateSummary, snapshot])
+
+  useEffect(() => {
+    if (!isOpen) return
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isOpen, onClose])
+
+  if (!isOpen || !board) return null
+
+  const activeDigest = digest || localFallback
+
+  async function handleCopyMarkdown() {
+    if (!activeDigest) return
+    const md = [
+      `## AtomBoard Standup — ${board.title}`,
+      `Source: ${activeDigest.source === 'gemini' ? 'Gemini AI' : 'Local Analyzer'}`,
+      '',
+      '### 1. Executive Pulse',
+      ...activeDigest.executivePulse.map((line) => `- ${line}`),
+      '',
+      '### 2. Bottlenecks & Risks',
+      ...activeDigest.bottlenecksAndRisks.map((line) => `- ${line}`),
+      '',
+      '### 3. Recommended Next Actions',
+      ...activeDigest.recommendedNextActions.map((line) => `- ${line}`),
+    ].join('\n')
+
+    try {
+      await navigator.clipboard.writeText(md)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // Clipboard blocked
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-slate-950/65 backdrop-blur-sm"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="Board AI Standup Summary"
+        className="atom-scrollbar flex h-full w-full max-w-lg flex-col border-l border-slate-800 bg-slate-900 shadow-2xl"
+      >
+        {/* Header */}
+        <div className="flex items-start justify-between gap-3 border-b border-slate-800 px-5 py-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-sky-400" />
+              <h2 className="text-base font-bold text-slate-100">
+                Engineering Standup Digest
+              </h2>
+            </div>
+            <p className="mt-0.5 text-xs text-slate-400">
+              Board: <span className="font-medium text-slate-200">{board.title}</span>
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close summary drawer"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="atom-scrollbar flex-1 space-y-5 overflow-y-auto p-5">
+          {/* Source badge + refresh */}
+          <div className="flex items-center justify-between gap-2">
+            {activeDigest?.source === 'gemini' ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/40 bg-indigo-500/15 px-3 py-1 text-xs font-medium text-indigo-300">
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Gemini AI Standup</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-3 py-1 text-xs font-medium text-sky-300">
+                <Cpu className="h-3.5 w-3.5" />
+                <span>Local Deterministic Analyzer</span>
+              </span>
+            )}
+
+            <button
+              type="button"
+              onClick={generateSummary}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>{loading ? 'Analyzing...' : 'Refresh'}</span>
+            </button>
+          </div>
+
+          {/* KPI Strip */}
+          {activeDigest?.metrics && (
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+                <div className="font-mono text-[10px] uppercase text-slate-500">
+                  Completion
+                </div>
+                <div className="mt-1 text-lg font-bold text-emerald-400">
+                  {activeDigest.metrics.completionRate}%
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+                <div className="font-mono text-[10px] uppercase text-slate-500">
+                  Active
+                </div>
+                <div className="mt-1 text-lg font-bold text-slate-100">
+                  {activeDigest.metrics.activeCards}
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+                <div className="font-mono text-[10px] uppercase text-slate-500">
+                  Overdue
+                </div>
+                <div
+                  className={`mt-1 text-lg font-bold ${
+                    activeDigest.metrics.overdueCount > 0
+                      ? 'text-rose-400'
+                      : 'text-slate-300'
+                  }`}
+                >
+                  {activeDigest.metrics.overdueCount}
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+                <div className="font-mono text-[10px] uppercase text-slate-500">
+                  Crit / High
+                </div>
+                <div className="mt-1 text-lg font-bold text-amber-400">
+                  {activeDigest.metrics.criticalHighActive}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Section 1: Executive Pulse */}
+          <section className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+            <h3 className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-sky-300">
+              <Activity className="h-4 w-4" />
+              <span>1. Executive Pulse</span>
+            </h3>
+            <ul className="space-y-2 text-sm leading-relaxed text-slate-300">
+              {activeDigest?.executivePulse.map((item, idx) => (
+                <li key={idx} className="flex gap-2">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* Section 2: Bottlenecks & Risks */}
+          <section className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+            <h3 className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-rose-300">
+              <AlertOctagon className="h-4 w-4" />
+              <span>2. Bottlenecks &amp; Risks</span>
+            </h3>
+            <ul className="space-y-2 text-sm leading-relaxed text-slate-300">
+              {activeDigest?.bottlenecksAndRisks.map((item, idx) => (
+                <li key={idx} className="flex gap-2">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-400" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* Section 3: Recommended Next Actions */}
+          <section className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+            <h3 className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-emerald-300">
+              <ListChecks className="h-4 w-4" />
+              <span>3. Recommended Next Actions</span>
+            </h3>
+            <ul className="space-y-2 text-sm leading-relaxed text-slate-300">
+              {activeDigest?.recommendedNextActions.map((item, idx) => (
+                <li key={idx} className="flex gap-2">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-between border-t border-slate-800 px-5 py-3.5">
+          <button
+            type="button"
+            onClick={handleCopyMarkdown}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+          >
+            {copied ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                <span>Copied Markdown</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" />
+                <span>Copy Standup Markdown</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg bg-slate-800 px-4 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+          >
+            Close
+          </button>
+        </div>
+      </aside>
+    </div>
+  )
+}
