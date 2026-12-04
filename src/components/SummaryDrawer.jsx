@@ -46,17 +46,18 @@ export default function SummaryDrawer({ isOpen, onClose, board, lists, cards }) 
       }
 
       const data = await response.json()
+      const isAiSource = data?.source === 'groq' || data?.source === 'gemini'
       if (
         data &&
-        data.source === 'gemini' &&
+        isAiSource &&
         Array.isArray(data.executivePulse) &&
         Array.isArray(data.bottlenecksAndRisks) &&
         Array.isArray(data.recommendedNextActions)
       ) {
         setDigest({
           ...fallback,
-          source: 'gemini',
-          model: data.model || 'Gemini',
+          source: data.source,
+          model: data.model || 'Groq AI',
           executivePulse: data.executivePulse,
           bottlenecksAndRisks: data.bottlenecksAndRisks,
           recommendedNextActions: data.recommendedNextActions,
@@ -96,7 +97,13 @@ export default function SummaryDrawer({ isOpen, onClose, board, lists, cards }) 
     if (!activeDigest) return
     const md = [
       `## AtomBoard Standup — ${board.title}`,
-      `Source: ${activeDigest.source === 'gemini' ? 'Gemini AI' : 'Local Analyzer'}`,
+      `Source: ${
+        activeDigest.source === 'groq'
+          ? `Groq AI (${activeDigest.model || 'llama-3.3-70b-versatile'})`
+          : activeDigest.source === 'gemini'
+            ? 'Gemini AI'
+            : 'Local Analyzer'
+      }`,
       '',
       '### 1. Executive Pulse',
       ...activeDigest.executivePulse.map((line) => `- ${line}`),
@@ -157,10 +164,14 @@ export default function SummaryDrawer({ isOpen, onClose, board, lists, cards }) 
         <div className="atom-scrollbar flex-1 space-y-5 overflow-y-auto p-5">
           {/* Source badge + refresh */}
           <div className="flex items-center justify-between gap-2">
-            {activeDigest?.source === 'gemini' ? (
+            {activeDigest?.source === 'groq' || activeDigest?.source === 'gemini' ? (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/40 bg-indigo-500/15 px-3 py-1 text-xs font-medium text-indigo-300">
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>Gemini AI Standup</span>
+                <span>
+                  {activeDigest.source === 'groq'
+                    ? `Groq AI Standup (${activeDigest.model || 'Llama 3.3 70B'})`
+                    : 'Gemini AI Standup'}
+                </span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-3 py-1 text-xs font-medium text-sky-300">

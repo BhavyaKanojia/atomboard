@@ -1,9 +1,16 @@
 from contextlib import asynccontextmanager
 import os
+from pathlib import Path
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from .analytics import build_board_snapshot, summarize_with_gemini_or_fallback
+from .analytics import build_board_snapshot, summarize_with_groq_or_fallback
+
+_BACKEND_DIR = Path(__file__).resolve().parent.parent
+_ROOT_DIR = _BACKEND_DIR.parent
+load_dotenv(_ROOT_DIR / ".env")
+load_dotenv(_BACKEND_DIR / ".env")
 from .database import (
     create_board,
     create_card,
@@ -46,7 +53,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="AtomBoard API",
     version="1.0.0",
-    description="FastAPI + SQLite REST backend for AtomBoard with Gemini AI standup summary.",
+    description="FastAPI + SQLite REST backend for AtomBoard with Groq AI standup summary.",
     lifespan=lifespan,
 )
 
@@ -65,7 +72,7 @@ def health():
     return {
         "status": "ok",
         "database": "sqlite",
-        "geminiConfigured": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
+        "groqConfigured": bool(os.environ.get("GROQ_API_KEY", "").strip()),
     }
 
 
@@ -208,4 +215,4 @@ def api_summarize(payload: SummarizeRequest):
     if not snapshot or not isinstance(snapshot.get("columns"), list):
         raise HTTPException(status_code=400, detail="Missing board snapshot payload")
 
-    return summarize_with_gemini_or_fallback(snapshot)
+    return summarize_with_groq_or_fallback(snapshot)

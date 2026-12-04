@@ -8,7 +8,7 @@ from app.main import app
 def client(tmp_path, monkeypatch):
     db_file = tmp_path / "test_atomboard.db"
     monkeypatch.setenv("ATOMBOARD_DB_PATH", str(db_file))
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
     with TestClient(app) as test_client:
         yield test_client
 

@@ -10,21 +10,21 @@ AtomBoard is a dark-mode, Trello-style engineering & R&D project management web 
 - **Smooth Drag-and-Drop (`@dnd-kit`)**: Reorder cards within a list, drag cards across columns (including completely empty lists and exact insertion slots), reorder lists horizontally, and enjoy visual feedback via `DragOverlay`.
 - **Search & Priority Filtering**: Real-time filtering across card titles, descriptions, tags, and priority levels without mutating saved card positions.
 - **Persistent & Portable (`atomboard_state_v1`)**: Automatic `localStorage` persistence with corrupted-storage recovery, **Reset Demo Data**, and an **Export / Import JSON** modal.
-- **AI Board Standup Summary**: Slide-over `SummaryDrawer` backed by `api/summarize.js` (Google Gemini API) with a deterministic local analyzer fallback (`src/utils/boardAnalytics.js`) so summaries always render cleanly even offline or without `GEMINI_API_KEY`.
+- **AI Board Standup Summary**: Slide-over `SummaryDrawer` backed by `api/summarize.js` / FastAPI (Groq API) with a deterministic local analyzer fallback (`src/utils/boardAnalytics.js`) so summaries always render cleanly even offline or without `GROQ_API_KEY`.
 
 ## Architecture
 
 ```text
 ├── api/
-│   └── summarize.js              # Vercel serverless endpoint calling Gemini API (with graceful fallback)
+│   └── summarize.js              # Vercel serverless endpoint calling Groq API (with graceful fallback)
 ├── backend/
-│   ├── requirements.txt          # FastAPI, Uvicorn, Pydantic, pytest, httpx
+│   ├── requirements.txt          # FastAPI, Uvicorn, Pydantic, python-dotenv, pytest, httpx
 │   ├── pytest.ini
 │   ├── app/
 │   │   ├── main.py               # FastAPI REST API + CORS + /api/health, /api/state, CRUD, /api/summarize
 │   │   ├── database.py           # Relational SQLite persistence (boards, lists, cards) + demo seeding
 │   │   ├── models.py             # Pydantic v2 request/response schemas
-│   │   └── analytics.py          # Gemini AI standup generator + deterministic Python fallback
+│   │   └── analytics.py          # Groq AI standup generator + deterministic Python fallback
 │   └── tests/
 │       └── test_api.py           # Pytest suite against isolated SQLite TestClient
 ├── src/
@@ -43,7 +43,7 @@ AtomBoard is a dark-mode, Trello-style engineering & R&D project management web 
 │       ├── CardModal.jsx         # Full card detail editor & interactive checklist manager
 │       ├── SummaryDrawer.jsx     # Slide-over standup digest (Gemini AI or Local Analyzer)
 │       └── JsonTransferModal.jsx # Export / Import JSON workspace snapshot modal
-├── .env.example                  # GEMINI_API_KEY= & VITE_API_BASE_URL=
+├── .env.example                  # GROQ_API_KEY=, GROQ_MODEL=, VITE_API_BASE_URL=
 ├── index.html
 ├── package.json
 └── vite.config.js
@@ -89,4 +89,4 @@ npm run build
 1. Push this repository to GitHub (or deploy directly with the Vercel CLI: `npx vercel`).
 2. Import the repository in [Vercel](https://vercel.com) (Hobby / Free tier, no credit card required).
 3. Vercel automatically detects **Vite** as the framework preset (`npm run build` → `dist/`) and mounts `api/summarize.js` at `/api/summarize`.
-4. *(Optional)* Add `GEMINI_API_KEY` under **Project Settings → Environment Variables** to enable live Gemini AI standup digests. If omitted, AtomBoard automatically uses the built-in local analyzer.
+4. *(Optional)* Add `GROQ_API_KEY` under **Project Settings → Environment Variables** to enable live Groq AI standup digests. If omitted, AtomBoard automatically uses the built-in local analyzer.

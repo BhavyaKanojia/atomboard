@@ -3,6 +3,8 @@ dist/
 .env
 .env.local
 .env*.local
+backend/.env
+backend/.env*.local
 .vercel/
 backend/.venv/
 backend/*.db

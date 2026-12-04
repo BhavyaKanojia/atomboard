@@ -4,10 +4,10 @@ import os
 import re
 from typing import Any, Dict, List
 import urllib.error
-import urllib.parse
 import urllib.request
 
-GEMINI_MODEL = "gemini-2.5-flash"
+GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
+DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile"
 PRIORITY_RANK = {"Critical": 4, "High": 3, "Medium": 2, "Low": 1}
 DONE_PATTERN = re.compile(r"\b(done|complete|completed|shipped|signed\s*off|closed)\b", re.I)
 
@@ -192,12 +192,13 @@ def analyze_board_locally(snapshot: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def summarize_with_gemini_or_fallback(snapshot: Dict[str, Any]) -> Dict[str, Any]:
+def summarize_with_groq_or_fallback(snapshot: Dict[str, Any]) -> Dict[str, Any]:
     local_result = analyze_board_locally(snapshot)
-    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    api_key = os.environ.get("GROQ_API_KEY", "").strip()
     if not api_key:
         return {**local_result, "fallback": True}
 
+    model = os.environ.get("GROQ_MODEL", "").strip() or DEFAULT_GROQ_MODEL
     prompt = "\n".join(
         [
             "You are an engineering lead summarizing a sprint board for a concise technical standup.",
@@ -212,31 +213,36 @@ def summarize_with_gemini_or_fallback(snapshot: Dict[str, Any]) -> Dict[str, Any
         ]
     )
 
-    endpoint = (
-        f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{GEMINI_MODEL}:generateContent?key={urllib.parse.quote(api_key)}"
-    )
     payload = json.dumps(
         {
-            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {
-                "temperature": 0.25,
-                "responseMimeType": "application/json",
-            },
+            "model": model,
+            "temperature": 0.25,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {
+                    "role": "system",
+                    "content": "Always respond with valid JSON matching the requested schema.",
+                },
+                {"role": "user", "content": prompt},
+            ],
         }
     ).encode("utf-8")
 
     req = urllib.request.Request(
-        endpoint,
+        GROQ_ENDPOINT,
         data=payload,
-        headers={"Content-Type": "application/json"},
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {api_key}",
+            "User-Agent": "AtomBoard/1.0",
+        },
         method="POST",
     )
 
     try:
-        with urllib.request.urlopen(req, timeout=12) as resp:
+        with urllib.request.urlopen(req, timeout=15) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-        raw_text = data["candidates"][0]["content"]["parts"][0]["text"]
+        raw_text = data["choices"][0]["message"]["content"]
         parsed = json.loads(raw_text)
         keys = ("executivePulse", "bottlenecksAndRisks", "recommendedNextActions")
         if all(
@@ -247,8 +253,8 @@ def summarize_with_gemini_or_fallback(snapshot: Dict[str, Any]) -> Dict[str, Any
         ):
             return {
                 **local_result,
-                "source": "gemini",
-                "model": GEMINI_MODEL,
+                "source": "groq",
+                "model": model,
                 "fallback": False,
                 "executivePulse": parsed["executivePulse"],
                 "bottlenecksAndRisks": parsed["bottlenecksAndRisks"],

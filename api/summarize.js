@@ -1,14 +1,16 @@
 /**
  * Vercel Serverless Function: POST /api/summarize
- * Accepts an active board JSON snapshot and calls the Google Gemini API
- * to generate a structured engineering standup digest.
+ * Accepts an active board JSON snapshot and calls the Groq API
+ * (OpenAI-compatible Chat Completions) to generate a structured
+ * engineering standup digest.
  *
- * When GEMINI_API_KEY is missing, rate-limited, or offline, returns
+ * When GROQ_API_KEY is missing, rate-limited, or offline, returns
  * `{ fallback: true }` so the client seamlessly renders the deterministic
  * local analyzer without surfacing errors.
  */
 
-const GEMINI_MODEL = 'gemini-2.5-flash'
+const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions'
+const DEFAULT_GROQ_MODEL = 'llama-3.3-70b-versatile'
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -29,14 +31,15 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Missing board snapshot payload' })
   }
 
-  const apiKey = process.env.GEMINI_API_KEY?.trim()
+  const apiKey = process.env.GROQ_API_KEY?.trim()
   if (!apiKey) {
     return res.status(200).json({
       fallback: true,
-      reason: 'GEMINI_API_KEY is not configured',
+      reason: 'GROQ_API_KEY is not configured',
     })
   }
 
+  const model = process.env.GROQ_MODEL?.trim() || DEFAULT_GROQ_MODEL
   const prompt = [
     'You are an engineering lead summarizing a sprint board for a concise technical standup.',
     'Analyze the JSON board snapshot below and return a JSON object with exactly three string arrays:',
@@ -50,32 +53,42 @@ export default async function handler(req, res) {
   ].join('\n')
 
   try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`
-    const geminiResponse = await fetch(endpoint, {
+    const groqResponse = await fetch(GROQ_ENDPOINT, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.25,
-          responseMimeType: 'application/json',
-        },
+        model,
+        temperature: 0.25,
+        response_format: { type: 'json_object' },
+        messages: [
+          {
+            role: 'system',
+            content: 'Always respond with valid JSON matching the requested schema.',
+          },
+          {
+            role: 'user',
+            content: prompt,
+          },
+        ],
       }),
     })
 
-    if (!geminiResponse.ok) {
+    if (!groqResponse.ok) {
       return res.status(200).json({
         fallback: true,
-        reason: `Gemini API returned status ${geminiResponse.status}`,
+        reason: `Groq API returned status ${groqResponse.status}`,
       })
     }
 
-    const payload = await geminiResponse.json()
-    const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text
+    const payload = await groqResponse.json()
+    const rawText = payload?.choices?.[0]?.message?.content
     if (!rawText) {
       return res.status(200).json({
         fallback: true,
-        reason: 'Empty response from Gemini API',
+        reason: 'Empty response from Groq API',
       })
     }
 
@@ -90,13 +103,13 @@ export default async function handler(req, res) {
     ) {
       return res.status(200).json({
         fallback: true,
-        reason: 'Unexpected Gemini JSON structure',
+        reason: 'Unexpected Groq JSON structure',
       })
     }
 
     return res.status(200).json({
-      source: 'gemini',
-      model: GEMINI_MODEL,
+      source: 'groq',
+      model,
       executivePulse: parsed.executivePulse,
       bottlenecksAndRisks: parsed.bottlenecksAndRisks,
       recommendedNextActions: parsed.recommendedNextActions,
@@ -104,7 +117,7 @@ export default async function handler(req, res) {
   } catch {
     return res.status(200).json({
       fallback: true,
-      reason: 'Gemini request failed',
+      reason: 'Groq request failed',
     })
   }
 }
