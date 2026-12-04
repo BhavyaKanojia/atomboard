@@ -74,7 +74,7 @@ export default function JsonTransferModal({ isOpen, onClose, state, onImport }) 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/20 p-4 backdrop-blur-md"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -85,22 +85,22 @@ export default function JsonTransferModal({ isOpen, onClose, state, onImport }) 
         aria-label="Export or Import AtomBoard JSON"
         className="glass-modal w-full max-w-2xl rounded-2xl"
       >
-        <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4">
-          <h2 className="text-base font-semibold text-zinc-100">
+        <div className="flex items-center justify-between border-b border-black/[0.06] px-5 py-4">
+          <h2 className="text-base font-semibold text-zinc-900">
             Export / Import Workspace JSON
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close JSON modal"
-            className="rounded-xl p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-zinc-100"
+            className="rounded-xl p-1.5 text-zinc-400 transition hover:bg-black/5 hover:text-zinc-900"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b border-white/[0.08] px-5">
+        <div className="flex border-b border-black/[0.06] px-5">
           <button
             type="button"
             onClick={() => {
@@ -110,8 +110,8 @@ export default function JsonTransferModal({ isOpen, onClose, state, onImport }) 
             }}
             className={`border-b-2 px-4 py-2.5 text-sm font-medium transition ${
               activeTab === 'export'
-                ? 'border-white text-white'
-                : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                ? 'border-zinc-900 text-zinc-900'
+                : 'border-transparent text-zinc-500 hover:text-zinc-800'
             }`}
           >
             Export JSON
@@ -125,8 +125,8 @@ export default function JsonTransferModal({ isOpen, onClose, state, onImport }) 
             }}
             className={`border-b-2 px-4 py-2.5 text-sm font-medium transition ${
               activeTab === 'import'
-                ? 'border-white text-white'
-                : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                ? 'border-zinc-900 text-zinc-900'
+                : 'border-transparent text-zinc-500 hover:text-zinc-800'
             }`}
           >
             Import JSON
@@ -136,25 +136,25 @@ export default function JsonTransferModal({ isOpen, onClose, state, onImport }) 
         <div className="p-5">
           {activeTab === 'export' ? (
             <div className="space-y-3">
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-zinc-500">
                 Full portable snapshot of all boards, lists, cards, and active board state (
-                <code className="font-mono text-zinc-300">atomboard_state_v1</code>).
+                <code className="font-mono text-zinc-700">atomboard_state_v1</code>).
               </p>
               <textarea
                 readOnly
                 rows={12}
                 value={formattedJson}
-                className="glass-input atom-scrollbar w-full rounded-xl p-3 font-mono text-xs text-zinc-300"
+                className="glass-input atom-scrollbar w-full rounded-xl p-3 font-mono text-xs text-zinc-700"
               />
               <div className="flex flex-wrap items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-xs font-medium text-zinc-200 transition hover:bg-white/[0.1]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.08] bg-white/75 px-3 py-2 text-xs font-medium text-zinc-700 transition hover:bg-white hover:text-zinc-950"
                 >
                   {copied ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-emerald-300" />
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
                       <span>Copied</span>
                     </>
                   ) : (
@@ -167,7 +167,7 @@ export default function JsonTransferModal({ isOpen, onClose, state, onImport }) 
                 <button
                   type="button"
                   onClick={handleDownload}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-white/90 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-white"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>Download .json</span>
@@ -177,10 +177,10 @@ export default function JsonTransferModal({ isOpen, onClose, state, onImport }) 
           ) : (
             <form onSubmit={handleImportSubmit} className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs text-zinc-400">
+                <p className="text-xs text-zinc-500">
                   Paste an exported JSON snapshot or upload a <code className="font-mono">.json</code> file.
                 </p>
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-white/[0.1]">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-black/[0.08] bg-white/75 px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-white hover:text-zinc-950">
                   <FileUp className="h-3.5 w-3.5" />
                   <span>Choose File</span>
                   <input
@@ -197,17 +197,17 @@ export default function JsonTransferModal({ isOpen, onClose, state, onImport }) 
                 value={importText}
                 onChange={(e) => setImportText(e.target.value)}
                 placeholder='{"version": 1, "activeBoardId": "...", "boards": [...], "lists": {...}, "cards": {...}}'
-                className="glass-input atom-scrollbar w-full rounded-xl p-3 font-mono text-xs text-zinc-200 placeholder:text-zinc-600"
+                className="glass-input atom-scrollbar w-full rounded-xl p-3 font-mono text-xs text-zinc-900 placeholder:text-zinc-400"
               />
 
               {errorMsg && (
-                <div className="rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+                <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-xs text-rose-700">
                   {errorMsg}
                 </div>
               )}
 
               {successMsg && (
-                <div className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+                <div className="rounded-xl border border-emerald-600/20 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700">
                   {successMsg}
                 </div>
               )}
@@ -216,14 +216,14 @@ export default function JsonTransferModal({ isOpen, onClose, state, onImport }) 
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-zinc-300 transition hover:bg-white/[0.08]"
+                  className="rounded-xl border border-black/[0.08] bg-white/75 px-3.5 py-2 text-xs font-medium text-zinc-700 transition hover:bg-white hover:text-zinc-950"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!importText.trim()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-white/90 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-white disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-50"
                 >
                   <Upload className="h-3.5 w-3.5" />
                   <span>Import &amp; Replace</span>

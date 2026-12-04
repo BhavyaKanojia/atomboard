@@ -117,7 +117,7 @@ export default function CardModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/20 p-4 backdrop-blur-md"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -128,13 +128,13 @@ export default function CardModal({
         aria-labelledby="card-modal-title"
         className="glass-modal atom-scrollbar max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl"
       >
-        <form onSubmit={handleSave} className="divide-y divide-white/[0.08]">
+        <form onSubmit={handleSave} className="divide-y divide-black/[0.06]">
           {/* Header */}
           <div className="flex items-start justify-between gap-4 p-5">
             <div className="flex-1 space-y-2">
               <label
                 htmlFor="card-modal-title"
-                className="block font-mono text-[11px] uppercase tracking-wider text-zinc-400"
+                className="block font-mono text-[11px] uppercase tracking-wider text-zinc-500"
               >
                 Task Title
               </label>
@@ -144,14 +144,14 @@ export default function CardModal({
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="glass-input w-full rounded-xl px-3 py-2 text-base font-semibold text-zinc-100"
+                className="glass-input w-full rounded-xl px-3 py-2 text-base font-semibold text-zinc-900"
               />
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close card details"
-              className="rounded-xl p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-zinc-100"
+              className="rounded-xl p-1.5 text-zinc-400 transition hover:bg-black/5 hover:text-zinc-900"
             >
               <X className="h-5 w-5" />
             </button>
@@ -162,13 +162,13 @@ export default function CardModal({
             {/* Column, Priority, Due Date */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
-                <label className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+                <label className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-zinc-500">
                   List Column
                 </label>
                 <select
                   value={targetListId}
                   onChange={(e) => setTargetListId(e.target.value)}
-                  className="glass-input w-full rounded-xl px-3 py-2 text-sm text-zinc-100"
+                  className="glass-input w-full rounded-xl px-3 py-2 text-sm text-zinc-900"
                 >
                   {boardLists.map((col) => (
                     <option key={col.id} value={col.id}>
@@ -179,13 +179,13 @@ export default function CardModal({
               </div>
 
               <div>
-                <label className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+                <label className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-zinc-500">
                   Priority
                 </label>
                 <select
                   value={priority}
                   onChange={(e) => setPriority(e.target.value)}
-                  className="glass-input w-full rounded-xl px-3 py-2 text-sm text-zinc-100"
+                  className="glass-input w-full rounded-xl px-3 py-2 text-sm text-zinc-900"
                 >
                   {PRIORITY_OPTIONS.map((p) => (
                     <option key={p} value={p}>
@@ -196,12 +196,12 @@ export default function CardModal({
               </div>
 
               <div>
-                <label className="mb-1.5 flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+                <label className="mb-1.5 flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-zinc-500">
                   <span className="inline-flex items-center gap-1">
                     <Calendar className="h-3 w-3" /> Due Date
                   </span>
                   {overdue && (
-                    <span className="inline-flex items-center gap-0.5 text-rose-300">
+                    <span className="inline-flex items-center gap-0.5 text-rose-600">
                       <AlertTriangle className="h-3 w-3" /> Overdue
                     </span>
                   )}
@@ -211,8 +211,8 @@ export default function CardModal({
                     type="date"
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
-                    className={`glass-input w-full rounded-xl px-2.5 py-2 text-sm text-zinc-100 ${
-                      overdue ? 'border-rose-400/40 focus:border-rose-300' : ''
+                    className={`glass-input w-full rounded-xl px-2.5 py-2 text-sm text-zinc-900 ${
+                      overdue ? 'border-rose-500/40 focus:border-rose-500' : ''
                     }`}
                   />
                   {dueDate && (
@@ -220,7 +220,7 @@ export default function CardModal({
                       type="button"
                       onClick={() => setDueDate('')}
                       title="Clear due date"
-                      className="rounded-xl border border-white/10 bg-white/[0.04] p-2 text-zinc-400 transition hover:bg-white/[0.08] hover:text-zinc-100"
+                      className="rounded-xl border border-black/[0.08] bg-white/70 p-2 text-zinc-500 transition hover:bg-white hover:text-zinc-900"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -231,7 +231,7 @@ export default function CardModal({
 
             {/* Description */}
             <div>
-              <label className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+              <label className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-zinc-500">
                 Engineering Notes &amp; Acceptance Criteria
               </label>
               <textarea
@@ -239,13 +239,13 @@ export default function CardModal({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Add architecture context, test criteria, or hardware bench specs..."
-                className="glass-input w-full rounded-xl p-3 text-sm leading-relaxed text-zinc-100 placeholder:text-zinc-500"
+                className="glass-input w-full rounded-xl p-3 text-sm leading-relaxed text-zinc-900 placeholder:text-zinc-400"
               />
             </div>
 
             {/* Domain Tags */}
             <div>
-              <label className="mb-2 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+              <label className="mb-2 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-zinc-500">
                 <Tag className="h-3 w-3" /> Domain Tags
               </label>
               <div className="flex flex-wrap gap-1.5">
@@ -258,8 +258,8 @@ export default function CardModal({
                       onClick={() => toggleTag(tagName)}
                       className={`rounded-lg border px-2.5 py-1 font-mono text-xs transition ${
                         selected
-                          ? 'border-white/30 bg-white/15 text-white'
-                          : 'border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:border-white/20 hover:text-zinc-200'
+                          ? 'border-zinc-900 bg-zinc-900 text-white shadow-sm'
+                          : 'border-black/[0.08] bg-white/60 text-zinc-600 hover:border-black/20 hover:bg-white hover:text-zinc-900'
                       }`}
                     >
                       {tagName}
@@ -278,12 +278,12 @@ export default function CardModal({
                     }
                   }}
                   placeholder="Add custom tag..."
-                  className="glass-input w-48 rounded-xl px-2.5 py-1 text-xs text-zinc-100 placeholder:text-zinc-500"
+                  className="glass-input w-48 rounded-xl px-2.5 py-1 text-xs text-zinc-900 placeholder:text-zinc-400"
                 />
                 <button
                   type="button"
                   onClick={handleAddCustomTag}
-                  className="rounded-xl border border-white/10 bg-white/[0.06] px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:bg-white/[0.12]"
+                  className="rounded-xl border border-black/[0.08] bg-white/75 px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-white hover:text-zinc-950"
                 >
                   Add Tag
                 </button>
@@ -293,21 +293,21 @@ export default function CardModal({
             {/* Interactive Checklist */}
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-zinc-500">
                   <CheckSquare className="h-3.5 w-3.5" /> Checklist / Subtasks
                 </span>
                 {total > 0 && (
-                  <span className="font-mono text-xs text-zinc-400">
+                  <span className="font-mono text-xs text-zinc-500">
                     {completed}/{total} completed
                   </span>
                 )}
               </div>
 
               {total > 0 && (
-                <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+                <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-black/[0.07]">
                   <div
                     className={`h-full transition-all duration-300 ${
-                      completed === total ? 'bg-emerald-300/80' : 'bg-white/80'
+                      completed === total ? 'bg-emerald-600' : 'bg-zinc-800'
                     }`}
                     style={{ width: `${Math.round((completed / total) * 100)}%` }}
                   />
@@ -318,7 +318,7 @@ export default function CardModal({
                 {checklist.map((item) => (
                   <div
                     key={item.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-black/[0.06] bg-white/60 px-3 py-2"
                   >
                     <button
                       type="button"
@@ -326,15 +326,15 @@ export default function CardModal({
                       className="flex flex-1 items-center gap-2.5 text-left text-sm"
                     >
                       {item.done ? (
-                        <CheckSquare className="h-4 w-4 shrink-0 text-emerald-300" />
+                        <CheckSquare className="h-4 w-4 shrink-0 text-emerald-600" />
                       ) : (
-                        <Square className="h-4 w-4 shrink-0 text-zinc-500" />
+                        <Square className="h-4 w-4 shrink-0 text-zinc-400" />
                       )}
                       <span
                         className={
                           item.done
-                            ? 'text-zinc-500 line-through'
-                            : 'text-zinc-200'
+                            ? 'text-zinc-400 line-through'
+                            : 'text-zinc-800'
                         }
                       >
                         {item.text}
@@ -344,7 +344,7 @@ export default function CardModal({
                       type="button"
                       onClick={() => handleRemoveSubtask(item.id)}
                       aria-label={`Delete subtask ${item.text}`}
-                      className="rounded-lg p-1 text-zinc-500 transition hover:bg-white/10 hover:text-rose-300"
+                      className="rounded-lg p-1 text-zinc-400 transition hover:bg-black/5 hover:text-rose-600"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -363,12 +363,12 @@ export default function CardModal({
                     }
                   }}
                   placeholder="Add a subtask..."
-                  className="glass-input flex-1 rounded-xl px-3 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-500"
+                  className="glass-input flex-1 rounded-xl px-3 py-1.5 text-sm text-zinc-900 placeholder:text-zinc-400"
                 />
                 <button
                   type="button"
                   onClick={handleAddSubtask}
-                  className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-white/[0.12]"
+                  className="inline-flex items-center gap-1 rounded-xl border border-black/[0.08] bg-white/75 px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-white hover:text-zinc-950"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Add</span>
@@ -378,24 +378,24 @@ export default function CardModal({
           </div>
 
           {/* Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-black/25 px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-black/[0.025] px-5 py-4">
             {confirmDelete ? (
-              <div className="flex items-center gap-2 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-1.5 text-xs">
-                <span className="text-rose-200">Delete this card permanently?</span>
+              <div className="flex items-center gap-2 rounded-xl border border-rose-500/20 bg-rose-500/10 px-3 py-1.5 text-xs">
+                <span className="font-medium text-rose-700">Delete this card permanently?</span>
                 <button
                   type="button"
                   onClick={() => {
                     onDelete(listId, card.id)
                     onClose()
                   }}
-                  className="rounded-lg bg-rose-500/85 px-2.5 py-1 font-semibold text-white hover:bg-rose-500"
+                  className="rounded-lg bg-rose-600 px-2.5 py-1 font-semibold text-white hover:bg-rose-500"
                 >
                   Delete
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(false)}
-                  className="rounded-lg px-2 py-1 text-zinc-300 hover:text-white"
+                  className="rounded-lg px-2 py-1 text-zinc-600 hover:text-zinc-900"
                 >
                   Cancel
                 </button>
@@ -404,7 +404,7 @@ export default function CardModal({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/20 bg-rose-500/[0.07] px-3 py-2 text-xs font-medium text-rose-300 transition hover:bg-rose-500/15"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/20 bg-rose-500/[0.06] px-3 py-2 text-xs font-medium text-rose-600 transition hover:bg-rose-500/12"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>Delete Card</span>
@@ -415,13 +415,13 @@ export default function CardModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-medium text-zinc-300 transition hover:bg-white/[0.08]"
+                className="rounded-xl border border-black/[0.08] bg-white/75 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:bg-white hover:text-zinc-950"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-xl bg-white/90 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-white"
+                className="rounded-xl bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-zinc-800"
               >
                 Save Changes
               </button>

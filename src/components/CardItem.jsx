@@ -5,20 +5,20 @@ import { getChecklistStats, isCardOverdue, isDoneListTitle } from '../utils/boar
 
 const PRIORITY_STYLES = {
   Critical: {
-    badge: 'border-rose-400/25 bg-rose-400/[0.08] text-rose-200/90',
-    dot: 'bg-rose-400',
+    badge: 'border-rose-500/20 bg-rose-500/[0.08] text-rose-700',
+    dot: 'bg-rose-500',
   },
   High: {
-    badge: 'border-amber-300/20 bg-amber-300/[0.07] text-amber-200/90',
-    dot: 'bg-amber-300',
+    badge: 'border-amber-500/25 bg-amber-500/[0.08] text-amber-800',
+    dot: 'bg-amber-500',
   },
   Medium: {
-    badge: 'border-white/15 bg-white/[0.06] text-zinc-200',
-    dot: 'bg-zinc-200',
+    badge: 'border-black/[0.08] bg-black/[0.04] text-zinc-700',
+    dot: 'bg-zinc-600',
   },
   Low: {
-    badge: 'border-white/[0.08] bg-white/[0.03] text-zinc-400',
-    dot: 'bg-zinc-500',
+    badge: 'border-black/[0.06] bg-black/[0.025] text-zinc-500',
+    dot: 'bg-zinc-400',
   },
 }
 
@@ -39,11 +39,11 @@ function CardContent({ card, listTitle }) {
           <span className={`h-1.5 w-1.5 rounded-full ${priorityStyle.dot}`} />
           {card.priority}
         </span>
-        <GripHorizontal className="h-4 w-4 text-zinc-500 opacity-0 transition group-hover:opacity-100" />
+        <GripHorizontal className="h-4 w-4 text-zinc-400 opacity-0 transition group-hover:opacity-100" />
       </div>
 
       {/* Title */}
-      <h4 className="text-sm font-medium leading-snug text-zinc-100">
+      <h4 className="text-sm font-medium leading-snug text-zinc-900">
         {card.title}
       </h4>
 
@@ -53,7 +53,7 @@ function CardContent({ card, listTitle }) {
           {card.tags.map((tag) => (
             <span
               key={tag}
-              className="rounded-md border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-zinc-300"
+              className="rounded-md border border-black/[0.06] bg-black/[0.03] px-1.5 py-0.5 font-mono text-[10px] text-zinc-600"
             >
               {tag}
             </span>
@@ -69,18 +69,18 @@ function CardContent({ card, listTitle }) {
               <span
                 className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[11px] ${
                   overdue
-                    ? 'border border-rose-400/25 bg-rose-400/10 font-medium text-rose-200'
+                    ? 'border border-rose-500/20 bg-rose-500/[0.08] font-medium text-rose-700'
                     : doneColumn
-                      ? 'border border-emerald-400/20 bg-emerald-400/[0.07] text-emerald-200/90'
-                      : 'text-zinc-400'
+                      ? 'border border-emerald-600/20 bg-emerald-500/[0.08] text-emerald-700'
+                      : 'text-zinc-500'
                 }`}
               >
                 {overdue ? (
-                  <AlertTriangle className="h-3 w-3 text-rose-300" />
+                  <AlertTriangle className="h-3 w-3 text-rose-600" />
                 ) : doneColumn ? (
-                  <CheckCircle2 className="h-3 w-3 text-emerald-300" />
+                  <CheckCircle2 className="h-3 w-3 text-emerald-600" />
                 ) : (
-                  <Calendar className="h-3 w-3 text-zinc-500" />
+                  <Calendar className="h-3 w-3 text-zinc-400" />
                 )}
                 <span>{card.dueDate}</span>
                 {overdue && <span className="ml-0.5 uppercase">Overdue</span>}
@@ -92,7 +92,7 @@ function CardContent({ card, listTitle }) {
             {total > 0 && (
               <span
                 className={`inline-flex items-center gap-1 font-mono text-[11px] ${
-                  completed === total ? 'text-emerald-300' : 'text-zinc-400'
+                  completed === total ? 'text-emerald-600' : 'text-zinc-500'
                 }`}
               >
                 <CheckSquare className="h-3 w-3" />
@@ -104,10 +104,10 @@ function CardContent({ card, listTitle }) {
           </div>
 
           {total > 0 && (
-            <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.08]">
+            <div className="h-1 w-full overflow-hidden rounded-full bg-black/[0.07]">
               <div
                 className={`h-full transition-all duration-300 ${
-                  completed === total ? 'bg-emerald-300/80' : 'bg-white/75'
+                  completed === total ? 'bg-emerald-600' : 'bg-zinc-800'
                 }`}
                 style={{ width: `${progressPct}%` }}
               />
@@ -121,7 +121,7 @@ function CardContent({ card, listTitle }) {
 
 export function CardOverlay({ card, listTitle }) {
   return (
-    <div className="glass-modal w-[296px] rotate-2 cursor-grabbing rounded-xl border-white/25 p-3.5">
+    <div className="glass-modal w-[296px] rotate-2 cursor-grabbing rounded-xl p-3.5">
       <CardContent card={card} listTitle={listTitle} />
     </div>
   )
@@ -166,7 +166,7 @@ export default function CardItem({ card, listId, listTitle, onOpenCard }) {
       }}
       className={`group cursor-pointer select-none rounded-xl p-3.5 transition ${
         isDragging
-          ? 'border border-dashed border-white/25 bg-white/[0.03] opacity-40'
+          ? 'border border-dashed border-black/20 bg-white/40 opacity-45'
           : 'glass-card'
       }`}
     >

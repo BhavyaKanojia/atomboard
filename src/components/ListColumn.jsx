@@ -37,7 +37,7 @@ function ColumnHeader({
   }
 
   return (
-    <div className="border-b border-white/[0.07] px-3 py-2.5">
+    <div className="border-b border-black/[0.055] px-3 py-2.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
           <button
@@ -45,7 +45,7 @@ function ColumnHeader({
             {...dragAttributes}
             {...dragListeners}
             aria-label={`Drag list ${list.title}`}
-            className="cursor-grab rounded-lg p-1 text-zinc-500 transition hover:bg-white/[0.07] hover:text-zinc-200 active:cursor-grabbing"
+            className="cursor-grab rounded-lg p-1 text-zinc-400 transition hover:bg-black/[0.05] hover:text-zinc-700 active:cursor-grabbing"
           >
             <GripVertical className="h-4 w-4" />
           </button>
@@ -65,7 +65,7 @@ function ColumnHeader({
                   }
                 }}
                 aria-label="Edit list title"
-                className="glass-input w-full rounded-lg px-2 py-0.5 text-sm font-semibold text-zinc-100"
+                className="glass-input w-full rounded-lg px-2 py-0.5 text-sm font-semibold text-zinc-900"
               />
             </form>
           ) : (
@@ -76,13 +76,13 @@ function ColumnHeader({
                 setIsEditing(true)
               }}
               title="Double-click to rename"
-              className="truncate text-left text-sm font-semibold tracking-tight text-zinc-100 transition hover:text-white"
+              className="truncate text-left text-sm font-semibold tracking-tight text-zinc-900 transition hover:text-zinc-600"
             >
               {list.title}
             </button>
           )}
 
-          <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-zinc-400">
+          <span className="shrink-0 rounded-full border border-black/[0.06] bg-white/70 px-2 py-0.5 font-mono text-[11px] text-zinc-500">
             {isFiltered ? `${visibleCount}/${totalCount}` : totalCount}
           </span>
         </div>
@@ -96,7 +96,7 @@ function ColumnHeader({
                 setIsEditing(true)
               }}
               title="Rename list"
-              className="rounded-lg p-1 text-zinc-500 transition hover:bg-white/[0.07] hover:text-zinc-200"
+              className="rounded-lg p-1 text-zinc-400 transition hover:bg-black/[0.05] hover:text-zinc-800"
             >
               <Pencil className="h-3.5 w-3.5" />
             </button>
@@ -105,7 +105,7 @@ function ColumnHeader({
             type="button"
             onClick={handleDeleteClick}
             title="Delete list"
-            className="rounded-lg p-1 text-zinc-500 transition hover:bg-rose-500/10 hover:text-rose-300"
+            className="rounded-lg p-1 text-zinc-400 transition hover:bg-rose-500/10 hover:text-rose-600"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -113,22 +113,22 @@ function ColumnHeader({
       </div>
 
       {confirmDelete && (
-        <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-rose-400/25 bg-rose-500/10 px-2.5 py-1.5 text-xs">
-          <span className="text-rose-200">
+        <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-rose-500/20 bg-rose-500/10 px-2.5 py-1.5 text-xs">
+          <span className="font-medium text-rose-700">
             Remove list &amp; {totalCount} card{totalCount === 1 ? '' : 's'}?
           </span>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => onDeleteList(list.id)}
-              className="rounded-lg bg-rose-500/85 px-2 py-0.5 font-semibold text-white hover:bg-rose-500"
+              className="rounded-lg bg-rose-600 px-2 py-0.5 font-semibold text-white hover:bg-rose-500"
             >
               Delete
             </button>
             <button
               type="button"
               onClick={() => setConfirmDelete(false)}
-              className="rounded-lg px-1.5 py-0.5 text-zinc-300 hover:text-white"
+              className="rounded-lg px-1.5 py-0.5 text-zinc-600 hover:text-zinc-900"
             >
               Cancel
             </button>
@@ -141,27 +141,27 @@ function ColumnHeader({
 
 export function ListOverlay({ list, cards }) {
   return (
-    <div className="glass-modal flex max-h-[75vh] w-[320px] shrink-0 rotate-1 flex-col rounded-2xl border-white/25">
-      <div className="flex items-center justify-between border-b border-white/[0.08] px-3.5 py-2.5">
+    <div className="glass-modal flex max-h-[75vh] w-[320px] shrink-0 rotate-1 flex-col rounded-2xl">
+      <div className="flex items-center justify-between border-b border-black/[0.06] px-3.5 py-2.5">
         <div className="flex items-center gap-2">
-          <GripVertical className="h-4 w-4 text-zinc-300" />
-          <span className="text-sm font-semibold text-zinc-100">{list.title}</span>
-          <span className="rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 font-mono text-[11px] text-zinc-400">
+          <GripVertical className="h-4 w-4 text-zinc-500" />
+          <span className="text-sm font-semibold text-zinc-900">{list.title}</span>
+          <span className="rounded-full border border-black/[0.07] bg-white/80 px-2 py-0.5 font-mono text-[11px] text-zinc-500">
             {cards.length}
           </span>
         </div>
       </div>
-      <div className="space-y-2.5 overflow-hidden p-3 opacity-85">
+      <div className="space-y-2.5 overflow-hidden p-3 opacity-90">
         {cards.slice(0, 3).map((card) => (
           <div
             key={card.id}
-            className="glass-card rounded-xl p-3 text-xs font-medium text-zinc-200"
+            className="glass-card rounded-xl p-3 text-xs font-medium text-zinc-800"
           >
             {card.title}
           </div>
         ))}
         {cards.length > 3 && (
-          <div className="text-center font-mono text-[11px] text-zinc-400">
+          <div className="text-center font-mono text-[11px] text-zinc-500">
             +{cards.length - 3} more cards
           </div>
         )}
@@ -221,7 +221,7 @@ export default function ListColumn({
       ref={setNodeRef}
       style={style}
       className={`glass-panel flex max-h-full w-[320px] shrink-0 flex-col rounded-2xl transition ${
-        isDragging ? 'border-dashed border-white/30 opacity-40' : ''
+        isDragging ? 'border-dashed border-black/25 opacity-45' : ''
       }`}
     >
       <ColumnHeader
@@ -252,7 +252,7 @@ export default function ListColumn({
               />
             ))
           ) : (
-            <div className="flex min-h-[76px] items-center justify-center rounded-xl border border-dashed border-white/[0.08] bg-black/20 px-3 text-center text-xs text-zinc-500">
+            <div className="flex min-h-[76px] items-center justify-center rounded-xl border border-dashed border-black/[0.08] bg-black/[0.02] px-3 text-center text-xs text-zinc-400">
               {isFiltered && totalCardsCount > 0
                 ? 'No matching cards in this list'
                 : 'Drop cards here'}
@@ -262,7 +262,7 @@ export default function ListColumn({
       </div>
 
       {/* Add Card footer */}
-      <div className="border-t border-white/[0.06] p-2.5">
+      <div className="border-t border-black/[0.05] p-2.5">
         {isAddingCard ? (
           <form onSubmit={handleAddCardSubmit} className="space-y-2">
             <textarea
@@ -280,14 +280,14 @@ export default function ListColumn({
                 }
               }}
               placeholder="Enter engineering task title..."
-              className="glass-input w-full resize-none rounded-xl p-2 text-sm text-zinc-100 placeholder:text-zinc-500"
+              className="glass-input w-full resize-none rounded-xl p-2 text-sm text-zinc-900 placeholder:text-zinc-400"
             />
             <div className="flex items-center justify-between gap-2">
               <select
                 value={newCardPriority}
                 onChange={(e) => setNewCardPriority(e.target.value)}
                 aria-label="New card priority"
-                className="glass-input rounded-xl px-2 py-1 text-xs text-zinc-200"
+                className="glass-input rounded-xl px-2 py-1 text-xs text-zinc-800"
               >
                 <option value="Critical">Critical</option>
                 <option value="High">High</option>
@@ -298,7 +298,7 @@ export default function ListColumn({
               <div className="flex items-center gap-1.5">
                 <button
                   type="submit"
-                  className="rounded-xl bg-white/90 px-3 py-1 text-xs font-semibold text-zinc-950 transition hover:bg-white"
+                  className="rounded-xl bg-zinc-900 px-3 py-1 text-xs font-semibold text-white transition hover:bg-zinc-800"
                 >
                   Add Card
                 </button>
@@ -306,7 +306,7 @@ export default function ListColumn({
                   type="button"
                   onClick={() => setIsAddingCard(false)}
                   aria-label="Cancel adding card"
-                  className="rounded-xl p-1 text-zinc-400 transition hover:bg-white/10 hover:text-zinc-200"
+                  className="rounded-xl p-1 text-zinc-500 transition hover:bg-black/5 hover:text-zinc-900"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -317,7 +317,7 @@ export default function ListColumn({
           <button
             type="button"
             onClick={() => setIsAddingCard(true)}
-            className="flex w-full items-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-medium text-zinc-400 transition hover:bg-white/[0.06] hover:text-zinc-200"
+            className="flex w-full items-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-medium text-zinc-500 transition hover:bg-black/[0.045] hover:text-zinc-900"
           >
             <Plus className="h-4 w-4" />
             <span>Add card</span>

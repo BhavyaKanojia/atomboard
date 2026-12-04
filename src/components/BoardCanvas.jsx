@@ -221,15 +221,15 @@ export default function BoardCanvas({
       <div className="mx-auto flex w-full max-w-[1800px] items-center justify-between gap-4 px-4 pt-4 pb-2 sm:px-6">
         <div className="min-w-0">
           <div className="flex items-center gap-2.5">
-            <h1 className="truncate text-lg font-semibold tracking-tight text-zinc-100">
+            <h1 className="truncate text-lg font-semibold tracking-tight text-zinc-900">
               {board.title}
             </h1>
-            <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-zinc-400 backdrop-blur-sm">
+            <span className="rounded-md border border-black/[0.07] bg-white/70 px-2 py-0.5 font-mono text-[11px] text-zinc-500 backdrop-blur-sm">
               {boardLists.length} list{boardLists.length === 1 ? '' : 's'}
             </span>
           </div>
           {board.description && (
-            <p className="mt-0.5 truncate text-xs text-zinc-400">
+            <p className="mt-0.5 truncate text-xs text-zinc-500">
               {board.description}
             </p>
           )}
@@ -241,19 +241,19 @@ export default function BoardCanvas({
         {boardLists.length === 0 && !isAddingList ? (
           <div className="flex h-full min-h-[360px] items-center justify-center">
             <div className="glass-panel max-w-md rounded-2xl p-8 text-center">
-              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-zinc-200">
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-black/[0.07] bg-white/80 text-zinc-700 shadow-sm">
                 <Layers className="h-6 w-6" />
               </div>
-              <h2 className="text-base font-semibold text-zinc-100">
+              <h2 className="text-base font-semibold text-zinc-900">
                 This board is empty
               </h2>
-              <p className="mt-1 text-sm text-zinc-400">
+              <p className="mt-1 text-sm text-zinc-500">
                 Create your first list column (e.g., Backlog, In Progress, QA, Done) to start organizing engineering tasks.
               </p>
               <button
                 type="button"
                 onClick={() => setIsAddingList(true)}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-white/90 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-white"
+                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-zinc-800"
               >
                 <Plus className="h-4 w-4" />
                 <span>Add First List</span>
@@ -314,12 +314,12 @@ export default function BoardCanvas({
                         if (e.key === 'Escape') setIsAddingList(false)
                       }}
                       placeholder="List title (e.g., Verification / QA)..."
-                      className="glass-input w-full rounded-xl px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500"
+                      className="glass-input w-full rounded-xl px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400"
                     />
                     <div className="flex items-center gap-2">
                       <button
                         type="submit"
-                        className="rounded-xl bg-white/90 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-white"
+                        className="rounded-xl bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-zinc-800"
                       >
                         Add List
                       </button>
@@ -327,7 +327,7 @@ export default function BoardCanvas({
                         type="button"
                         onClick={() => setIsAddingList(false)}
                         aria-label="Cancel adding list"
-                        className="rounded-xl p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-zinc-200"
+                        className="rounded-xl p-1.5 text-zinc-500 transition hover:bg-black/5 hover:text-zinc-900"
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -337,7 +337,7 @@ export default function BoardCanvas({
                   <button
                     type="button"
                     onClick={() => setIsAddingList(true)}
-                    className="flex w-full items-center gap-2 rounded-2xl border border-dashed border-white/[0.12] bg-white/[0.02] px-4 py-3.5 text-sm font-medium text-zinc-400 backdrop-blur-md transition hover:border-white/25 hover:bg-white/[0.05] hover:text-zinc-200"
+                    className="flex w-full items-center gap-2 rounded-2xl border border-dashed border-black/[0.12] bg-white/40 px-4 py-3.5 text-sm font-medium text-zinc-600 backdrop-blur-md transition hover:border-black/25 hover:bg-white/65 hover:text-zinc-900"
                   >
                     <Plus className="h-4 w-4" />
                     <span>Add another list</span>

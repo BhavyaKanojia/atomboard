@@ -76,11 +76,11 @@ export default function App() {
       : null
 
   return (
-    <div className="atom-glass-canvas relative flex h-screen flex-col overflow-hidden text-zinc-100">
-      {/* Subtle architectural dot grid and ambient monochrome light orbs for glass refraction */}
-      <div className="atom-dot-grid pointer-events-none absolute inset-0 opacity-60" />
-      <div className="pointer-events-none absolute -top-32 left-1/4 h-96 w-96 rounded-full bg-white/[0.035] blur-3xl" />
-      <div className="pointer-events-none absolute bottom-0 right-1/4 h-[28rem] w-[28rem] rounded-full bg-zinc-300/[0.03] blur-3xl" />
+    <div className="atom-glass-canvas relative flex h-screen flex-col overflow-hidden text-zinc-900">
+      {/* Subtle architectural dot grid and soft daylight orbs for Apple-style glass refraction */}
+      <div className="atom-dot-grid pointer-events-none absolute inset-0 opacity-70" />
+      <div className="pointer-events-none absolute -top-28 left-1/4 h-[26rem] w-[26rem] rounded-full bg-white/80 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-0 right-1/4 h-[28rem] w-[28rem] rounded-full bg-slate-200/50 blur-3xl" />
 
       <TopBar
         boards={state.boards}
@@ -110,10 +110,10 @@ export default function App() {
       />
 
       {storageRecovered && (
-        <div className="relative z-10 border-b border-white/10 bg-white/[0.04] px-4 py-2 text-xs text-zinc-200 backdrop-blur-md sm:px-6">
+        <div className="relative z-10 border-b border-black/[0.06] bg-white/70 px-4 py-2 text-xs text-zinc-700 backdrop-blur-md sm:px-6">
           <div className="mx-auto flex max-w-[1800px] items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300/90" />
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
               <span>
                 Corrupted localStorage data was detected and safely restored to default demo boards.
               </span>
@@ -122,7 +122,7 @@ export default function App() {
               type="button"
               onClick={dismissStorageWarning}
               aria-label="Dismiss storage recovery notice"
-              className="rounded-lg p-1 text-zinc-400 transition hover:bg-white/10 hover:text-zinc-100"
+              className="rounded-lg p-1 text-zinc-500 transition hover:bg-black/5 hover:text-zinc-900"
             >
               <X className="h-3.5 w-3.5" />
             </button>
