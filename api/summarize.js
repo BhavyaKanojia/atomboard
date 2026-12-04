@@ -10,7 +10,7 @@
  */
 
 const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions'
-const DEFAULT_GROQ_MODEL = 'llama-3.3-70b-versatile'
+const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-20b'
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -46,7 +46,7 @@ export default async function handler(req, res) {
     '- "executivePulse": 2-3 concise bullets covering completion rate and active workload across columns.',
     '- "bottlenecksAndRisks": 2-3 concise bullets identifying overloaded columns, Critical/High items stuck, and overdue tasks.',
     '- "recommendedNextActions": 2-3 concrete, prioritized next engineering actions.',
-    'Keep each bullet crisp (max 28 words), factual, and grounded strictly in the provided snapshot.',
+    'Every array element must be a plain string (not an object). Keep each bullet crisp (max 28 words) and grounded strictly in the provided snapshot.',
     '',
     'Board Snapshot JSON:',
     JSON.stringify(snapshot),

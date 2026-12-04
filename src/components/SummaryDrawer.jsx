@@ -99,7 +99,7 @@ export default function SummaryDrawer({ isOpen, onClose, board, lists, cards }) 
       `## AtomBoard Standup — ${board.title}`,
       `Source: ${
         activeDigest.source === 'groq'
-          ? `Groq AI (${activeDigest.model || 'llama-3.3-70b-versatile'})`
+          ? `Groq AI (${activeDigest.model || 'openai/gpt-oss-20b'})`
           : activeDigest.source === 'gemini'
             ? 'Gemini AI'
             : 'Local Analyzer'

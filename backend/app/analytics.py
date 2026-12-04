@@ -7,7 +7,7 @@ import urllib.error
 import urllib.request
 
 GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
-DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b"
 PRIORITY_RANK = {"Critical": 4, "High": 3, "Medium": 2, "Low": 1}
 DONE_PATTERN = re.compile(r"\b(done|complete|completed|shipped|signed\s*off|closed)\b", re.I)
 
@@ -206,7 +206,7 @@ def summarize_with_groq_or_fallback(snapshot: Dict[str, Any]) -> Dict[str, Any]:
             '- "executivePulse": 2-3 concise bullets covering completion rate and active workload across columns.',
             '- "bottlenecksAndRisks": 2-3 concise bullets identifying overloaded columns, Critical/High items stuck, and overdue tasks.',
             '- "recommendedNextActions": 2-3 concrete, prioritized next engineering actions.',
-            "Keep each bullet crisp (max 28 words), factual, and grounded strictly in the provided snapshot.",
+            "Every array element must be a plain string (not an object). Keep each bullet crisp (max 28 words) and grounded strictly in the provided snapshot.",
             "",
             "Board Snapshot JSON:",
             json.dumps(snapshot),
@@ -240,7 +240,7 @@ def summarize_with_groq_or_fallback(snapshot: Dict[str, Any]) -> Dict[str, Any]:
     )
 
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with urllib.request.urlopen(req, timeout=25) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         raw_text = data["choices"][0]["message"]["content"]
         parsed = json.loads(raw_text)
