@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react'
 import { analyzeBoardLocally, buildBoardSnapshot } from '../utils/boardAnalytics'
+import { API_BASE_URL } from '../hooks/useBoardStorage'
 
 export default function SummaryDrawer({ isOpen, onClose, board, lists, cards }) {
   const [loading, setLoading] = useState(false)
@@ -33,7 +34,7 @@ export default function SummaryDrawer({ isOpen, onClose, board, lists, cards }) 
     setLoading(true)
 
     try {
-      const response = await fetch('/api/summarize', {
+      const response = await fetch(`${API_BASE_URL}/api/summarize`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ snapshot }),

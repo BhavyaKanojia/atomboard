@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { createSeedState } from '../data/seedBoards'
 import { reorderListIds, moveCardInLists } from '../utils/reorder'
 
 export const STORAGE_KEY = 'atomboard_state_v1'
+export const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 
 function createId(prefix) {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -114,6 +115,8 @@ export function useBoardStorage() {
   const [{ initial, recovered }] = useState(() => loadInitialState())
   const [state, setState] = useState(initial)
   const [storageRecovered, setStorageRecovered] = useState(recovered)
+  const [syncStatus, setSyncStatus] = useState('checking')
+  const skipNextSyncRef = useRef(false)
 
   useEffect(() => {
     try {
@@ -122,6 +125,81 @@ export function useBoardStorage() {
       // Ignore quota errors in restricted environments
     }
   }, [state])
+
+  // Probe FastAPI + SQLite backend once on mount; fall back silently to localStorage
+  useEffect(() => {
+    let cancelled = false
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 1200)
+
+    async function probeAndHydrate() {
+      try {
+        const healthRes = await fetch(`${API_BASE_URL}/api/health`, {
+          signal: controller.signal,
+        })
+        if (!healthRes.ok) {
+          if (!cancelled) setSyncStatus('local')
+          return
+        }
+        const health = await healthRes.json()
+        if (health?.status !== 'ok' || health?.database !== 'sqlite') {
+          if (!cancelled) setSyncStatus('local')
+          return
+        }
+
+        const stateRes = await fetch(`${API_BASE_URL}/api/state`, {
+          signal: controller.signal,
+        })
+        if (!stateRes.ok) {
+          if (!cancelled) setSyncStatus('local')
+          return
+        }
+        const remoteState = validateAtomBoardState(await stateRes.json())
+        if (!cancelled) {
+          skipNextSyncRef.current = true
+          setState(remoteState)
+          setSyncStatus('sqlite')
+        }
+      } catch {
+        if (!cancelled) setSyncStatus('local')
+      } finally {
+        clearTimeout(timer)
+      }
+    }
+
+    probeAndHydrate()
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [])
+
+  // Debounced sync to SQLite when backend is connected
+  useEffect(() => {
+    if (syncStatus !== 'sqlite') return
+    if (skipNextSyncRef.current) {
+      skipNextSyncRef.current = false
+      return
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/state`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state),
+        })
+        if (!res.ok) {
+          setSyncStatus('local')
+        }
+      } catch {
+        setSyncStatus('local')
+      }
+    }, 250)
+
+    return () => clearTimeout(timer)
+  }, [state, syncStatus])
 
   const activeBoard =
     state.boards.find((b) => b.id === state.activeBoardId) || state.boards[0]
@@ -404,6 +482,7 @@ export function useBoardStorage() {
   return {
     state,
     activeBoard,
+    syncStatus,
     storageRecovered,
     dismissStorageWarning: () => setStorageRecovered(false),
     selectBoard,

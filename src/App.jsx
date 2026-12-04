@@ -11,6 +11,7 @@ export default function App() {
   const {
     state,
     activeBoard,
+    syncStatus,
     storageRecovered,
     dismissStorageWarning,
     selectBoard,
@@ -79,6 +80,7 @@ export default function App() {
       <TopBar
         boards={state.boards}
         activeBoard={activeBoard}
+        syncStatus={syncStatus}
         onSelectBoard={(boardId) => {
           selectBoard(boardId)
           setSelectedCard(null)

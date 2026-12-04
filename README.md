@@ -17,11 +17,21 @@ AtomBoard is a dark-mode, Trello-style engineering & R&D project management web 
 ```text
 ├── api/
 │   └── summarize.js              # Vercel serverless endpoint calling Gemini API (with graceful fallback)
+├── backend/
+│   ├── requirements.txt          # FastAPI, Uvicorn, Pydantic, pytest, httpx
+│   ├── pytest.ini
+│   ├── app/
+│   │   ├── main.py               # FastAPI REST API + CORS + /api/health, /api/state, CRUD, /api/summarize
+│   │   ├── database.py           # Relational SQLite persistence (boards, lists, cards) + demo seeding
+│   │   ├── models.py             # Pydantic v2 request/response schemas
+│   │   └── analytics.py          # Gemini AI standup generator + deterministic Python fallback
+│   └── tests/
+│       └── test_api.py           # Pytest suite against isolated SQLite TestClient
 ├── src/
 │   ├── data/
 │   │   └── seedBoards.js         # Initial R&D sprint boards, priorities, and domain tags
 │   ├── hooks/
-│   │   └── useBoardStorage.js    # localStorage persistence (atomboard_state_v1) + state CRUD + validation
+│   │   └── useBoardStorage.js    # localStorage (atomboard_state_v1) + automatic SQLite sync when API is reachable
 │   ├── utils/
 │   │   ├── reorder.js            # Pure drag-and-drop list & card array reordering helpers
 │   │   └── boardAnalytics.js     # Snapshot builder & deterministic local standup analyzer
@@ -33,7 +43,7 @@ AtomBoard is a dark-mode, Trello-style engineering & R&D project management web 
 │       ├── CardModal.jsx         # Full card detail editor & interactive checklist manager
 │       ├── SummaryDrawer.jsx     # Slide-over standup digest (Gemini AI or Local Analyzer)
 │       └── JsonTransferModal.jsx # Export / Import JSON workspace snapshot modal
-├── .env.example                  # GEMINI_API_KEY=
+├── .env.example                  # GEMINI_API_KEY= & VITE_API_BASE_URL=
 ├── index.html
 ├── package.json
 └── vite.config.js
@@ -41,22 +51,38 @@ AtomBoard is a dark-mode, Trello-style engineering & R&D project management web 
 
 ## Local Setup
 
+### Frontend Only (Zero-Backend `localStorage` Mode)
 1. **Install dependencies:**
    ```bash
    npm install
    ```
-
 2. **Start the development server:**
    ```bash
    npm run dev
    ```
-   Open the local URL printed by Vite (typically `http://localhost:5173`).
-   > Note: Under plain `npm run dev`, `/api/summarize` is not mounted, so clicking **Summarize Board** seamlessly uses the local deterministic analyzer. To test the serverless function locally, run `npx vercel dev` with `GEMINI_API_KEY` set in `.env.local`.
+   Open `http://localhost:5173`. If the FastAPI backend is not running, AtomBoard automatically runs in `localStorage` mode and uses the built-in local standup analyzer.
 
-3. **Build for production:**
-   ```bash
-   npm run build
+### Full-Stack Mode (Frontend + FastAPI & SQLite Backend)
+1. **Start the FastAPI backend** (in terminal 1):
+   ```powershell
+   cd backend
+   .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
    ```
+   API docs are available at `http://127.0.0.1:8000/docs`.
+2. **Start the Vite frontend** (in terminal 2, from repo root):
+   ```powershell
+   npm run dev
+   ```
+   Vite proxies `/api/*` to `http://127.0.0.1:8000`. The top bar shows an `SQLite` badge when connected and syncs workspace changes to `backend/atomboard.db`, while keeping `localStorage` as an offline fallback.
+3. **Run backend tests:**
+   ```powershell
+   .\backend\.venv\Scripts\python.exe -m pytest -c backend\pytest.ini backend\tests -v
+   ```
+
+### Build for Production
+```bash
+npm run build
+```
 
 ## Deploy for Free on Vercel
 

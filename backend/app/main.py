@@ -1,0 +1,211 @@
+from contextlib import asynccontextmanager
+import os
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+
+from .analytics import build_board_snapshot, summarize_with_gemini_or_fallback
+from .database import (
+    create_board,
+    create_card,
+    create_list,
+    delete_board,
+    delete_card,
+    delete_list,
+    get_workspace_state,
+    init_db,
+    move_card,
+    reorder_lists,
+    replace_workspace_state,
+    reset_workspace_state,
+    set_active_board,
+    update_board,
+    update_card,
+    update_list,
+)
+from .models import (
+    ActiveBoardPatch,
+    BoardCreate,
+    BoardUpdate,
+    CardCreate,
+    CardMoveRequest,
+    CardUpdate,
+    ListCreate,
+    ListUpdate,
+    ReorderListsRequest,
+    SummarizeRequest,
+    WorkspaceState,
+)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(
+    title="AtomBoard API",
+    version="1.0.0",
+    description="FastAPI + SQLite REST backend for AtomBoard with Gemini AI standup summary.",
+    lifespan=lifespan,
+)
+
+cors_origins = os.environ.get("CORS_ORIGINS", "*").split(",")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[origin.strip() for origin in cors_origins if origin.strip()],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/api/health")
+def health():
+    return {
+        "status": "ok",
+        "database": "sqlite",
+        "geminiConfigured": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
+    }
+
+
+@app.get("/api/state", response_model=WorkspaceState)
+def read_state():
+    return get_workspace_state()
+
+
+@app.put("/api/state", response_model=WorkspaceState)
+def sync_state(payload: WorkspaceState):
+    return replace_workspace_state(payload.model_dump())
+
+
+@app.post("/api/reset", response_model=WorkspaceState)
+def reset_state():
+    return reset_workspace_state()
+
+
+@app.patch("/api/active-board", response_model=WorkspaceState)
+def patch_active_board(payload: ActiveBoardPatch):
+    updated = set_active_board(payload.activeBoardId)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Board not found")
+    return updated
+
+
+@app.post("/api/boards", response_model=WorkspaceState, status_code=201)
+def api_create_board(payload: BoardCreate):
+    if not payload.title.strip():
+        raise HTTPException(status_code=400, detail="Board title is required")
+    return create_board(
+        title=payload.title,
+        description=payload.description,
+        with_starter_lists=payload.withStarterLists,
+    )
+
+
+@app.patch("/api/boards/{board_id}", response_model=WorkspaceState)
+def api_update_board(board_id: str, payload: BoardUpdate):
+    updated = update_board(board_id, title=payload.title, description=payload.description)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Board not found")
+    return updated
+
+
+@app.delete("/api/boards/{board_id}", response_model=WorkspaceState)
+def api_delete_board(board_id: str):
+    updated = delete_board(board_id)
+    if not updated:
+        raise HTTPException(
+            status_code=400, detail="Cannot delete missing board or the last remaining board"
+        )
+    return updated
+
+
+@app.post("/api/boards/{board_id}/lists", response_model=WorkspaceState, status_code=201)
+def api_create_list(board_id: str, payload: ListCreate):
+    if not payload.title.strip():
+        raise HTTPException(status_code=400, detail="List title is required")
+    updated = create_list(board_id, payload.title)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Board not found")
+    return updated
+
+
+@app.patch("/api/lists/{list_id}", response_model=WorkspaceState)
+def api_update_list(list_id: str, payload: ListUpdate):
+    if not payload.title.strip():
+        raise HTTPException(status_code=400, detail="List title is required")
+    updated = update_list(list_id, payload.title)
+    if not updated:
+        raise HTTPException(status_code=404, detail="List not found")
+    return updated
+
+
+@app.delete("/api/lists/{list_id}", response_model=WorkspaceState)
+def api_delete_list(list_id: str):
+    updated = delete_list(list_id)
+    if not updated:
+        raise HTTPException(status_code=404, detail="List not found")
+    return updated
+
+
+@app.put("/api/boards/{board_id}/lists/reorder", response_model=WorkspaceState)
+def api_reorder_lists(board_id: str, payload: ReorderListsRequest):
+    updated = reorder_lists(board_id, payload.listIds)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Board not found")
+    return updated
+
+
+@app.post("/api/lists/{list_id}/cards", response_model=WorkspaceState, status_code=201)
+def api_create_card(list_id: str, payload: CardCreate):
+    if not payload.title.strip():
+        raise HTTPException(status_code=400, detail="Card title is required")
+    updated = create_card(list_id, payload.model_dump())
+    if not updated:
+        raise HTTPException(status_code=404, detail="List not found")
+    return updated
+
+
+@app.patch("/api/cards/{card_id}", response_model=WorkspaceState)
+def api_update_card(card_id: str, payload: CardUpdate):
+    updated = update_card(card_id, payload.model_dump(exclude_unset=True))
+    if not updated:
+        raise HTTPException(status_code=404, detail="Card not found")
+    return updated
+
+
+@app.delete("/api/cards/{card_id}", response_model=WorkspaceState)
+def api_delete_card(card_id: str):
+    updated = delete_card(card_id)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Card not found")
+    return updated
+
+
+@app.post("/api/cards/move", response_model=WorkspaceState)
+def api_move_card(payload: CardMoveRequest):
+    updated = move_card(
+        active_card_id=payload.activeCardId,
+        source_list_id=payload.sourceListId,
+        target_list_id=payload.targetListId,
+        over_card_id=payload.overCardId,
+        insert_after=payload.insertAfter,
+    )
+    if not updated:
+        raise HTTPException(status_code=404, detail="Card or target list not found")
+    return updated
+
+
+@app.post("/api/summarize")
+def api_summarize(payload: SummarizeRequest):
+    snapshot = payload.snapshot
+    if not snapshot:
+        state = get_workspace_state()
+        target_board_id = payload.boardId or state["activeBoardId"]
+        snapshot = build_board_snapshot(state, target_board_id)
+
+    if not snapshot or not isinstance(snapshot.get("columns"), list):
+        raise HTTPException(status_code=400, detail="Missing board snapshot payload")
+
+    return summarize_with_gemini_or_fallback(snapshot)
