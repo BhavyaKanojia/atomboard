@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 import os
 from pathlib import Path
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from .analytics import build_board_snapshot, summarize_with_groq_or_fallback
@@ -12,6 +12,7 @@ _ROOT_DIR = _BACKEND_DIR.parent
 load_dotenv(_ROOT_DIR / ".env")
 load_dotenv(_BACKEND_DIR / ".env")
 from .database import (
+    add_member,
     create_board,
     create_card,
     create_list,
@@ -22,6 +23,7 @@ from .database import (
     get_workspace_state,
     init_db,
     move_card,
+    remove_member,
     reorder_lists,
     replace_workspace_state,
     reset_user_workspace_state,
@@ -31,6 +33,7 @@ from .database import (
     update_board,
     update_card,
     update_list,
+    update_member_role,
 )
 from .models import (
     ActiveBoardPatch,
@@ -41,6 +44,8 @@ from .models import (
     CardUpdate,
     ListCreate,
     ListUpdate,
+    MemberCreate,
+    MemberRoleUpdate,
     ReorderListsRequest,
     SummarizeRequest,
     WorkspaceState,
@@ -70,6 +75,28 @@ app.add_middleware(
 )
 
 
+VALID_ROLES = {"owner", "member", "viewer"}
+
+
+def require_roles(*allowed_roles: str):
+    def dependency(x_user_role: str | None = Header(default=None, alias="X-User-Role")) -> str:
+        role = (x_user_role or "owner").strip().lower()
+        if role not in VALID_ROLES:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid X-User-Role '{role}'. Must be owner, member, or viewer.",
+            )
+        if role not in allowed_roles:
+            allowed_text = ", ".join(allowed_roles)
+            raise HTTPException(
+                status_code=403,
+                detail=f"Forbidden for role '{role}'. Required role: {allowed_text}.",
+            )
+        return role
+
+    return dependency
+
+
 @app.get("/api/health")
 def health():
     return {
@@ -90,21 +117,31 @@ def read_state(workspaceId: str | None = Query(default=None)):
 
 
 @app.put("/api/state", response_model=WorkspaceState)
-def sync_state(payload: WorkspaceState, workspaceId: str | None = Query(default=None)):
+def sync_state(
+    payload: WorkspaceState,
+    workspaceId: str | None = Query(default=None),
+    _: str = Depends(require_roles("owner", "member")),
+):
     if workspaceId:
         return save_user_workspace_state(workspaceId, payload.model_dump())
     return replace_workspace_state(payload.model_dump())
 
 
 @app.post("/api/reset", response_model=WorkspaceState)
-def reset_state(workspaceId: str | None = Query(default=None)):
+def reset_state(
+    workspaceId: str | None = Query(default=None),
+    _: str = Depends(require_roles("owner")),
+):
     if workspaceId:
         return reset_user_workspace_state(workspaceId)
     return reset_workspace_state()
 
 
 @app.patch("/api/active-board", response_model=WorkspaceState)
-def patch_active_board(payload: ActiveBoardPatch):
+def patch_active_board(
+    payload: ActiveBoardPatch,
+    _: str = Depends(require_roles("owner", "member")),
+):
     updated = set_active_board(payload.activeBoardId)
     if not updated:
         raise HTTPException(status_code=404, detail="Board not found")
@@ -112,7 +149,10 @@ def patch_active_board(payload: ActiveBoardPatch):
 
 
 @app.post("/api/boards", response_model=WorkspaceState, status_code=201)
-def api_create_board(payload: BoardCreate):
+def api_create_board(
+    payload: BoardCreate,
+    _: str = Depends(require_roles("owner")),
+):
     if not payload.title.strip():
         raise HTTPException(status_code=400, detail="Board title is required")
     return create_board(
@@ -123,7 +163,11 @@ def api_create_board(payload: BoardCreate):
 
 
 @app.patch("/api/boards/{board_id}", response_model=WorkspaceState)
-def api_update_board(board_id: str, payload: BoardUpdate):
+def api_update_board(
+    board_id: str,
+    payload: BoardUpdate,
+    _: str = Depends(require_roles("owner")),
+):
     updated = update_board(board_id, title=payload.title, description=payload.description)
     if not updated:
         raise HTTPException(status_code=404, detail="Board not found")
@@ -131,7 +175,10 @@ def api_update_board(board_id: str, payload: BoardUpdate):
 
 
 @app.delete("/api/boards/{board_id}", response_model=WorkspaceState)
-def api_delete_board(board_id: str):
+def api_delete_board(
+    board_id: str,
+    _: str = Depends(require_roles("owner")),
+):
     updated = delete_board(board_id)
     if not updated:
         raise HTTPException(
@@ -141,7 +188,11 @@ def api_delete_board(board_id: str):
 
 
 @app.post("/api/boards/{board_id}/lists", response_model=WorkspaceState, status_code=201)
-def api_create_list(board_id: str, payload: ListCreate):
+def api_create_list(
+    board_id: str,
+    payload: ListCreate,
+    _: str = Depends(require_roles("owner", "member")),
+):
     if not payload.title.strip():
         raise HTTPException(status_code=400, detail="List title is required")
     updated = create_list(board_id, payload.title)
@@ -151,7 +202,11 @@ def api_create_list(board_id: str, payload: ListCreate):
 
 
 @app.patch("/api/lists/{list_id}", response_model=WorkspaceState)
-def api_update_list(list_id: str, payload: ListUpdate):
+def api_update_list(
+    list_id: str,
+    payload: ListUpdate,
+    _: str = Depends(require_roles("owner", "member")),
+):
     if not payload.title.strip():
         raise HTTPException(status_code=400, detail="List title is required")
     updated = update_list(list_id, payload.title)
@@ -161,7 +216,10 @@ def api_update_list(list_id: str, payload: ListUpdate):
 
 
 @app.delete("/api/lists/{list_id}", response_model=WorkspaceState)
-def api_delete_list(list_id: str):
+def api_delete_list(
+    list_id: str,
+    _: str = Depends(require_roles("owner", "member")),
+):
     updated = delete_list(list_id)
     if not updated:
         raise HTTPException(status_code=404, detail="List not found")
@@ -169,7 +227,11 @@ def api_delete_list(list_id: str):
 
 
 @app.put("/api/boards/{board_id}/lists/reorder", response_model=WorkspaceState)
-def api_reorder_lists(board_id: str, payload: ReorderListsRequest):
+def api_reorder_lists(
+    board_id: str,
+    payload: ReorderListsRequest,
+    _: str = Depends(require_roles("owner", "member")),
+):
     updated = reorder_lists(board_id, payload.listIds)
     if not updated:
         raise HTTPException(status_code=404, detail="Board not found")
@@ -177,7 +239,11 @@ def api_reorder_lists(board_id: str, payload: ReorderListsRequest):
 
 
 @app.post("/api/lists/{list_id}/cards", response_model=WorkspaceState, status_code=201)
-def api_create_card(list_id: str, payload: CardCreate):
+def api_create_card(
+    list_id: str,
+    payload: CardCreate,
+    _: str = Depends(require_roles("owner", "member")),
+):
     if not payload.title.strip():
         raise HTTPException(status_code=400, detail="Card title is required")
     updated = create_card(list_id, payload.model_dump())
@@ -187,7 +253,11 @@ def api_create_card(list_id: str, payload: CardCreate):
 
 
 @app.patch("/api/cards/{card_id}", response_model=WorkspaceState)
-def api_update_card(card_id: str, payload: CardUpdate):
+def api_update_card(
+    card_id: str,
+    payload: CardUpdate,
+    _: str = Depends(require_roles("owner", "member")),
+):
     updated = update_card(card_id, payload.model_dump(exclude_unset=True))
     if not updated:
         raise HTTPException(status_code=404, detail="Card not found")
@@ -195,7 +265,10 @@ def api_update_card(card_id: str, payload: CardUpdate):
 
 
 @app.delete("/api/cards/{card_id}", response_model=WorkspaceState)
-def api_delete_card(card_id: str):
+def api_delete_card(
+    card_id: str,
+    _: str = Depends(require_roles("owner", "member")),
+):
     updated = delete_card(card_id)
     if not updated:
         raise HTTPException(status_code=404, detail="Card not found")
@@ -203,7 +276,10 @@ def api_delete_card(card_id: str):
 
 
 @app.post("/api/cards/move", response_model=WorkspaceState)
-def api_move_card(payload: CardMoveRequest):
+def api_move_card(
+    payload: CardMoveRequest,
+    _: str = Depends(require_roles("owner", "member")),
+):
     updated = move_card(
         active_card_id=payload.activeCardId,
         source_list_id=payload.sourceListId,
@@ -213,6 +289,45 @@ def api_move_card(payload: CardMoveRequest):
     )
     if not updated:
         raise HTTPException(status_code=404, detail="Card or target list not found")
+    return updated
+
+
+@app.post("/api/members", response_model=WorkspaceState, status_code=201)
+def api_add_member(
+    payload: MemberCreate,
+    _: str = Depends(require_roles("owner")),
+):
+    if not payload.name.strip():
+        raise HTTPException(status_code=400, detail="Member name is required")
+    return add_member(name=payload.name, email=payload.email, role=payload.role)
+
+
+@app.patch("/api/members/{member_id}", response_model=WorkspaceState)
+def api_update_member_role(
+    member_id: str,
+    payload: MemberRoleUpdate,
+    _: str = Depends(require_roles("owner")),
+):
+    try:
+        updated = update_member_role(member_id, payload.role)
+    except ValueError as err:
+        raise HTTPException(status_code=400, detail=str(err))
+    if not updated:
+        raise HTTPException(status_code=404, detail="Member not found")
+    return updated
+
+
+@app.delete("/api/members/{member_id}", response_model=WorkspaceState)
+def api_delete_member(
+    member_id: str,
+    _: str = Depends(require_roles("owner")),
+):
+    try:
+        updated = remove_member(member_id)
+    except ValueError as err:
+        raise HTTPException(status_code=400, detail=str(err))
+    if not updated:
+        raise HTTPException(status_code=404, detail="Member not found")
     return updated
 
 

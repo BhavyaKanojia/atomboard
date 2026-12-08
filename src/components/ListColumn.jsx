@@ -9,6 +9,7 @@ function ColumnHeader({
   totalCount,
   visibleCount,
   isFiltered,
+  canEditLists,
   dragAttributes,
   dragListeners,
   onRenameList,
@@ -40,17 +41,19 @@ function ColumnHeader({
     <div className="px-1.5 pt-1 pb-2">
       <div className="flex items-center justify-between gap-1.5">
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
-          <button
-            type="button"
-            {...dragAttributes}
-            {...dragListeners}
-            aria-label={`Drag list ${list.title}`}
-            className="cursor-grab rounded p-1 text-[#5A6570] transition hover:bg-[#E5E0D8]/70 hover:text-[#182026] active:cursor-grabbing"
-          >
-            <GripVertical className="h-4 w-4" />
-          </button>
+          {canEditLists && (
+            <button
+              type="button"
+              {...dragAttributes}
+              {...dragListeners}
+              aria-label={`Drag list ${list.title}`}
+              className="cursor-grab rounded p-1 text-[#5A6570] transition hover:bg-[#E5E0D8]/70 hover:text-[#182026] active:cursor-grabbing"
+            >
+              <GripVertical className="h-4 w-4" />
+            </button>
+          )}
 
-          {isEditing ? (
+          {isEditing && canEditLists ? (
             <form onSubmit={handleRenameSubmit} className="flex-1">
               <input
                 type="text"
@@ -68,7 +71,7 @@ function ColumnHeader({
                 className="atom-input w-full rounded px-2 py-0.5 text-sm font-semibold"
               />
             </form>
-          ) : (
+          ) : canEditLists ? (
             <button
               type="button"
               onDoubleClick={() => {
@@ -80,6 +83,10 @@ function ColumnHeader({
             >
               {list.title}
             </button>
+          ) : (
+            <span className="truncate pl-1.5 text-left text-sm font-semibold tracking-tight text-[#182026]">
+              {list.title}
+            </span>
           )}
 
           <span className="shrink-0 rounded-full bg-[#E5E0D8] px-2 py-0.5 text-[11px] font-semibold text-[#5A6570]">
@@ -87,29 +94,31 @@ function ColumnHeader({
           </span>
         </div>
 
-        <div className="flex items-center gap-0.5">
-          {!isEditing && (
+        {canEditLists && (
+          <div className="flex items-center gap-0.5">
+            {!isEditing && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTitleInput(list.title)
+                  setIsEditing(true)
+                }}
+                title="Rename list"
+                className="rounded p-1 text-[#5A6570] transition hover:bg-[#E5E0D8]/70 hover:text-[#182026]"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => {
-                setTitleInput(list.title)
-                setIsEditing(true)
-              }}
-              title="Rename list"
-              className="rounded p-1 text-[#5A6570] transition hover:bg-[#E5E0D8]/70 hover:text-[#182026]"
+              onClick={handleDeleteClick}
+              title="Delete list"
+              className="rounded p-1 text-[#5A6570] transition hover:bg-[#FCE8E3] hover:text-[#9E351B]"
             >
-              <Pencil className="h-3.5 w-3.5" />
+              <Trash2 className="h-3.5 w-3.5" />
             </button>
-          )}
-          <button
-            type="button"
-            onClick={handleDeleteClick}
-            title="Delete list"
-            className="rounded p-1 text-[#5A6570] transition hover:bg-[#FCE8E3] hover:text-[#9E351B]"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
-        </div>
+          </div>
+        )}
       </div>
 
       {confirmDelete && (
@@ -175,6 +184,8 @@ export default function ListColumn({
   visibleCards,
   totalCardsCount,
   isFiltered,
+  canEditLists = true,
+  canEditCards = true,
   onRenameList,
   onDeleteList,
   onAddCard,
@@ -193,6 +204,7 @@ export default function ListColumn({
     isDragging,
   } = useSortable({
     id: list.id,
+    disabled: !canEditLists,
     data: {
       type: 'list',
       listId: list.id,
@@ -206,7 +218,7 @@ export default function ListColumn({
 
   function handleAddCardSubmit(e) {
     e.preventDefault()
-    if (!newCardTitle.trim()) return
+    if (!canEditCards || !newCardTitle.trim()) return
     onAddCard(list.id, {
       title: newCardTitle,
       priority: newCardPriority,
@@ -229,6 +241,7 @@ export default function ListColumn({
         totalCount={totalCardsCount}
         visibleCount={visibleCards.length}
         isFiltered={isFiltered}
+        canEditLists={canEditLists}
         dragAttributes={attributes}
         dragListeners={listeners}
         onRenameList={onRenameList}
@@ -248,6 +261,7 @@ export default function ListColumn({
                 card={card}
                 listId={list.id}
                 listTitle={list.title}
+                canEditCards={canEditCards}
                 onOpenCard={onOpenCard}
               />
             ))
@@ -255,75 +269,79 @@ export default function ListColumn({
             <div className="flex min-h-[68px] items-center justify-center rounded-lg border border-dashed border-[#D5CFC5] bg-[#ECE9E2]/60 px-3 text-center text-xs text-[#5A6570]">
               {isFiltered && totalCardsCount > 0
                 ? 'No matching cards in this list'
-                : 'Drop cards here'}
+                : canEditCards
+                  ? 'Drop cards here'
+                  : 'No cards'}
             </div>
           )}
         </SortableContext>
       </div>
 
       {/* Add Card footer */}
-      <div className="pt-2">
-        {isAddingCard ? (
-          <form onSubmit={handleAddCardSubmit} className="space-y-2">
-            <textarea
-              autoFocus
-              rows={2}
-              value={newCardTitle}
-              onChange={(e) => setNewCardTitle(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault()
-                  handleAddCardSubmit(e)
-                }
-                if (e.key === 'Escape') {
-                  setIsAddingCard(false)
-                }
-              }}
-              placeholder="Enter a title for this card..."
-              className="atom-input w-full resize-none rounded-lg p-2 text-sm placeholder:text-[#5A6570]"
-            />
-            <div className="flex items-center justify-between gap-2">
-              <select
-                value={newCardPriority}
-                onChange={(e) => setNewCardPriority(e.target.value)}
-                aria-label="New card priority"
-                className="atom-input rounded-md px-2 py-1 text-xs text-[#182026]"
-              >
-                <option value="Critical">Critical</option>
-                <option value="High">High</option>
-                <option value="Medium">Medium</option>
-                <option value="Low">Low</option>
-              </select>
+      {canEditCards && (
+        <div className="pt-2">
+          {isAddingCard ? (
+            <form onSubmit={handleAddCardSubmit} className="space-y-2">
+              <textarea
+                autoFocus
+                rows={2}
+                value={newCardTitle}
+                onChange={(e) => setNewCardTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    handleAddCardSubmit(e)
+                  }
+                  if (e.key === 'Escape') {
+                    setIsAddingCard(false)
+                  }
+                }}
+                placeholder="Enter a title for this card..."
+                className="atom-input w-full resize-none rounded-lg p-2 text-sm placeholder:text-[#5A6570]"
+              />
+              <div className="flex items-center justify-between gap-2">
+                <select
+                  value={newCardPriority}
+                  onChange={(e) => setNewCardPriority(e.target.value)}
+                  aria-label="New card priority"
+                  className="atom-input rounded-md px-2 py-1 text-xs text-[#182026]"
+                >
+                  <option value="Critical">Critical</option>
+                  <option value="High">High</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
+                </select>
 
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="submit"
-                  className="rounded-md bg-[#D95D39] px-3 py-1 text-xs font-semibold text-white transition hover:bg-[#B84A2A]"
-                >
-                  Add Card
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsAddingCard(false)}
-                  aria-label="Cancel adding card"
-                  className="rounded-md p-1 text-[#5A6570] transition hover:bg-[#E5E0D8]/70 hover:text-[#182026]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="submit"
+                    className="rounded-md bg-[#D95D39] px-3 py-1 text-xs font-semibold text-white transition hover:bg-[#B84A2A]"
+                  >
+                    Add Card
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsAddingCard(false)}
+                    aria-label="Cancel adding card"
+                    className="rounded-md p-1 text-[#5A6570] transition hover:bg-[#E5E0D8]/70 hover:text-[#182026]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
-            </div>
-          </form>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setIsAddingCard(true)}
-            className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-[#5A6570] transition hover:bg-[#E5E0D8]/70 hover:text-[#182026]"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Add a card</span>
-          </button>
-        )}
-      </div>
+            </form>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsAddingCard(true)}
+              className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-[#5A6570] transition hover:bg-[#E5E0D8]/70 hover:text-[#182026]"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Add a card</span>
+            </button>
+          )}
+        </div>
+      )}
     </section>
   )
 }

@@ -2,6 +2,24 @@ from typing import Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 PriorityLevel = Literal["Critical", "High", "Medium", "Low"]
+RoleLevel = Literal["owner", "member", "viewer"]
+
+
+class Member(BaseModel):
+    id: str
+    name: str
+    email: str = ""
+    role: RoleLevel = "member"
+
+
+class MemberCreate(BaseModel):
+    name: str
+    email: str = ""
+    role: RoleLevel = "member"
+
+
+class MemberRoleUpdate(BaseModel):
+    role: RoleLevel
 
 
 class ChecklistItem(BaseModel):
@@ -38,6 +56,18 @@ class Board(BaseModel):
 class WorkspaceState(BaseModel):
     version: int = 1
     activeBoardId: str
+    activeRole: RoleLevel = "owner"
+    currentMemberId: str = "member-owner"
+    members: List[Member] = Field(
+        default_factory=lambda: [
+            Member(
+                id="member-owner",
+                name="Workspace Owner",
+                email="owner@atomboard.local",
+                role="owner",
+            )
+        ]
+    )
     boards: List[Board]
     lists: Dict[str, ListColumn]
     cards: Dict[str, Card]

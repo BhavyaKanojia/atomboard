@@ -22,15 +22,30 @@ function makeId(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
 }
 
+export function createDefaultMembers() {
+  return [
+    {
+      id: 'member-owner',
+      name: 'Workspace Owner',
+      email: 'owner@atomboard.local',
+      role: 'owner',
+    },
+  ]
+}
+
 export function createFreshWorkspaceState() {
   const boardId = makeId('board')
   const todoId = makeId('list')
   const progressId = makeId('list')
   const doneId = makeId('list')
+  const members = createDefaultMembers()
 
   return {
     version: 1,
     activeBoardId: boardId,
+    activeRole: 'owner',
+    currentMemberId: members[0].id,
+    members,
     boards: [
       {
         id: boardId,

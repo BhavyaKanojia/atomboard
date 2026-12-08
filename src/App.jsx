@@ -12,9 +12,18 @@ export default function App() {
   const {
     state,
     activeBoard,
+    activeRole,
+    activeMember,
+    members,
+    permissions,
     syncStatus,
     storageRecovered,
     dismissStorageWarning,
+    setActiveRole,
+    selectActiveMember,
+    addMember,
+    updateMemberRole,
+    removeMember,
     selectBoard,
     createBoard,
     renameBoard,
@@ -32,6 +41,7 @@ export default function App() {
   } = useBoardStorage()
 
   const [activeView, setActiveView] = useState('board')
+  const [dashboardTab, setDashboardTab] = useState('boards')
   const [isCreatingBoard, setIsCreatingBoard] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [priorityFilter, setPriorityFilter] = useState('All')
@@ -83,9 +93,15 @@ export default function App() {
       <TopBar
         boards={state.boards}
         activeBoard={activeBoard}
+        activeRole={activeRole}
+        permissions={permissions}
+        onChangeRole={setActiveRole}
         syncStatus={syncStatus}
         activeView={activeView}
-        onChangeView={setActiveView}
+        onChangeView={(view) => {
+          if (view === 'dashboard') setDashboardTab('boards')
+          setActiveView(view)
+        }}
         isCreatingBoard={isCreatingBoard}
         onSetIsCreatingBoard={setIsCreatingBoard}
         onSelectBoard={(boardId) => {
@@ -134,11 +150,17 @@ export default function App() {
 
       {activeView === 'dashboard' ? (
         <WorkspaceDashboard
+          key={dashboardTab}
           boards={state.boards}
           activeBoard={activeBoard}
           lists={state.lists}
           cards={state.cards}
           syncStatus={syncStatus}
+          activeRole={activeRole}
+          activeMember={activeMember}
+          members={members}
+          permissions={permissions}
+          initialTab={dashboardTab}
           onSelectBoard={(boardId) => {
             selectBoard(boardId)
             setSelectedCard(null)
@@ -147,6 +169,10 @@ export default function App() {
           onOpenCreateBoard={() => setIsCreatingBoard(true)}
           onDeleteBoard={deleteBoard}
           onOpenSummary={() => setIsSummaryOpen(true)}
+          onSelectActiveMember={selectActiveMember}
+          onAddMember={addMember}
+          onUpdateMemberRole={updateMemberRole}
+          onRemoveMember={removeMember}
         />
       ) : (
         activeBoard && (
@@ -156,6 +182,9 @@ export default function App() {
             cards={state.cards}
             searchQuery={searchQuery}
             priorityFilter={priorityFilter}
+            permissions={permissions}
+            activeRole={activeRole}
+            membersCount={members.length}
             onAddList={addList}
             onRenameList={renameList}
             onDeleteList={deleteList}
@@ -165,7 +194,14 @@ export default function App() {
             onMoveCard={moveCard}
             onOpenSummary={() => setIsSummaryOpen(true)}
             onOpenJsonModal={() => setIsJsonModalOpen(true)}
-            onOpenDashboard={() => setActiveView('dashboard')}
+            onOpenDashboard={() => {
+              setDashboardTab('boards')
+              setActiveView('dashboard')
+            }}
+            onOpenMembers={() => {
+              setDashboardTab('members')
+              setActiveView('dashboard')
+            }}
           />
         )
       )}
@@ -175,6 +211,7 @@ export default function App() {
           card={modalCard}
           listId={selectedCard.listId}
           boardLists={activeBoardLists}
+          permissions={permissions}
           onClose={() => setSelectedCard(null)}
           onSave={updateCard}
           onDelete={deleteCard}
@@ -200,6 +237,7 @@ export default function App() {
         isOpen={isJsonModalOpen}
         onClose={() => setIsJsonModalOpen(false)}
         state={state}
+        permissions={permissions}
         onImport={importState}
       />
     </div>

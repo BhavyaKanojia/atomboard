@@ -33,7 +33,7 @@ function getTagClass(tag) {
   return TAG_PALETTE[hash % TAG_PALETTE.length]
 }
 
-function CardContent({ card, listTitle }) {
+function CardContent({ card, listTitle, canEditCards = true }) {
   const overdue = isCardOverdue(card, listTitle)
   const doneColumn = isDoneListTitle(listTitle)
   const { total, completed } = getChecklistStats(card.checklist)
@@ -60,7 +60,9 @@ function CardContent({ card, listTitle }) {
               </span>
             ))}
         </div>
-        <GripHorizontal className="h-4 w-4 shrink-0 text-[#5A6570]/60 opacity-0 transition group-hover:opacity-100" />
+        {canEditCards && (
+          <GripHorizontal className="h-4 w-4 shrink-0 text-[#5A6570]/60 opacity-0 transition group-hover:opacity-100" />
+        )}
       </div>
 
       {/* Title */}
@@ -129,12 +131,12 @@ function CardContent({ card, listTitle }) {
 export function CardOverlay({ card, listTitle }) {
   return (
     <div className="kanban-card-shadow w-[256px] rotate-2 cursor-grabbing rounded-lg border border-[#D95D39]/40 bg-[#FFFFFF] p-3">
-      <CardContent card={card} listTitle={listTitle} />
+      <CardContent card={card} listTitle={listTitle} canEditCards={canEditCards} />
     </div>
   )
 }
 
-export default function CardItem({ card, listId, listTitle, onOpenCard }) {
+export default function CardItem({ card, listId, listTitle, canEditCards = true, onOpenCard }) {
   const {
     attributes,
     listeners,
@@ -144,6 +146,7 @@ export default function CardItem({ card, listId, listTitle, onOpenCard }) {
     isDragging,
   } = useSortable({
     id: card.id,
+    disabled: !canEditCards,
     data: {
       type: 'card',
       listId,
@@ -177,7 +180,7 @@ export default function CardItem({ card, listId, listTitle, onOpenCard }) {
           : 'kanban-card-shadow border border-transparent bg-[#FFFFFF] hover:border-[#D95D39]/25 hover:bg-[#FAF9F6]'
       }`}
     >
-      <CardContent card={card} listTitle={listTitle} />
+      <CardContent card={card} listTitle={listTitle} canEditCards={canEditCards} />
     </div>
   )
 }

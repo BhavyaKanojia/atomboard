@@ -147,3 +147,60 @@ def test_summarize_fallback_and_reset(client):
     assert reset_res.status_code == 200
     assert len(reset_res.json()["boards"]) == 1
     assert len(reset_res.json()["cards"]) == 0
+
+
+def test_role_based_access_enforcement(client):
+    state = client.get("/api/state").json()
+    board_id = state["activeBoardId"]
+    list_id = state["boards"][0]["listIds"][0]
+
+    # Viewer cannot create boards, lists, cards, or sync state
+    viewer_headers = {"X-User-Role": "viewer"}
+    assert client.post("/api/boards", json={"title": "Blocked"}, headers=viewer_headers).status_code == 403
+    assert client.post(f"/api/boards/{board_id}/lists", json={"title": "Blocked"}, headers=viewer_headers).status_code == 403
+    assert client.post(f"/api/lists/{list_id}/cards", json={"title": "Blocked"}, headers=viewer_headers).status_code == 403
+    assert client.put("/api/state?workspaceId=ws-viewer", json=state, headers=viewer_headers).status_code == 403
+    # Viewer CAN read state & generate summary
+    assert client.get("/api/state", headers=viewer_headers).status_code == 200
+    assert client.post("/api/summarize", json={"boardId": board_id}, headers=viewer_headers).status_code == 200
+
+    # Member CAN create/update cards and lists, but CANNOT create/delete boards, reset, or manage members
+    member_headers = {"X-User-Role": "member"}
+    card_res = client.post(
+        f"/api/lists/{list_id}/cards",
+        json={"title": "Member task"},
+        headers=member_headers,
+    )
+    assert card_res.status_code == 201
+    assert client.post("/api/boards", json={"title": "Member board"}, headers=member_headers).status_code == 403
+    assert client.post("/api/reset", headers=member_headers).status_code == 403
+    assert client.post("/api/members", json={"name": "New Member", "role": "viewer"}, headers=member_headers).status_code == 403
+
+    # Owner CAN add/update/remove members, while last owner is protected
+    owner_headers = {"X-User-Role": "owner"}
+    add_res = client.post(
+        "/api/members",
+        json={"name": "Priya Nair", "email": "priya@atomboard.local", "role": "viewer"},
+        headers=owner_headers,
+    )
+    assert add_res.status_code == 201
+    members = add_res.json()["members"]
+    assert len(members) == 2
+    priya = next(m for m in members if m["name"] == "Priya Nair")
+
+    promote_res = client.patch(
+        f"/api/members/{priya['id']}",
+        json={"role": "member"},
+        headers=owner_headers,
+    )
+    assert promote_res.status_code == 200
+    assert next(m for m in promote_res.json()["members"] if m["id"] == priya["id"])["role"] == "member"
+
+    # Last owner cannot be demoted or removed
+    assert client.patch("/api/members/member-owner", json={"role": "viewer"}, headers=owner_headers).status_code == 400
+    assert client.delete("/api/members/member-owner", headers=owner_headers).status_code == 400
+
+    # Non-last member can be removed
+    del_res = client.delete(f"/api/members/{priya['id']}", headers=owner_headers)
+    assert del_res.status_code == 200
+    assert len(del_res.json()["members"]) == 1

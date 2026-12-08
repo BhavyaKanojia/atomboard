@@ -1,14 +1,20 @@
 import { useState } from 'react'
 import {
+  Check,
   CheckCircle2,
   Database,
   FolderKanban,
   LayoutGrid,
+  Lock,
   Plus,
+  Shield,
   Sparkles,
   Trash2,
+  UserPlus,
   Users,
+  X,
 } from 'lucide-react'
+import { ROLE_CAPABILITIES, ROLE_META, ROLES } from '../utils/permissions'
 
 const BOARD_TILE_THEMES = [
   'from-[#1B3B36] to-[#264653]',
@@ -23,16 +29,46 @@ export default function WorkspaceDashboard({
   lists,
   cards,
   syncStatus,
+  activeRole = 'owner',
+  activeMember,
+  members = [],
+  permissions,
+  initialTab = 'boards',
   onSelectBoard,
   onOpenCreateBoard,
   onDeleteBoard,
   onOpenSummary,
+  onSelectActiveMember,
+  onAddMember,
+  onUpdateMemberRole,
+  onRemoveMember,
 }) {
-  const [sidebarTab, setSidebarTab] = useState('boards')
+  const [sidebarTab, setSidebarTab] = useState(initialTab)
   const [confirmDeleteId, setConfirmDeleteId] = useState(null)
+
+  const [newMemberName, setNewMemberName] = useState('')
+  const [newMemberEmail, setNewMemberEmail] = useState('')
+  const [newMemberRole, setNewMemberRole] = useState('member')
+
+  const canManageBoards = permissions ? permissions.canManageBoards : true
+  const canManageMembers = permissions ? permissions.canManageMembers : true
+  const ownerCount = members.filter((m) => m.role === 'owner').length
 
   const totalListsCount = Object.keys(lists || {}).length
   const totalCardsCount = Object.keys(cards || {}).length
+
+  function handleAddMemberSubmit(e) {
+    e.preventDefault()
+    if (!canManageMembers || !newMemberName.trim()) return
+    onAddMember({
+      name: newMemberName,
+      email: newMemberEmail,
+      role: newMemberRole,
+    })
+    setNewMemberName('')
+    setNewMemberEmail('')
+    setNewMemberRole('member')
+  }
 
   return (
     <div className="flex flex-1 overflow-hidden bg-[#FAF8F5]">
@@ -54,16 +90,19 @@ export default function WorkspaceDashboard({
 
           <button
             type="button"
-            onClick={() => setSidebarTab('overview')}
+            onClick={() => setSidebarTab('members')}
             className={`flex items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition ${
-              sidebarTab === 'overview'
+              sidebarTab === 'members'
                 ? 'bg-[#FDF3EE] font-semibold text-[#D95D39]'
                 : 'font-medium text-[#5A6570] hover:bg-[#F4F2EE] hover:text-[#182026]'
             }`}
           >
             <span className="flex items-center gap-3">
               <Users className="h-4 w-4 shrink-0" />
-              <span>Members &amp; Workspace</span>
+              <span>Members &amp; Roles</span>
+            </span>
+            <span className="rounded-full bg-[#F4F2EE] px-2 py-0.5 text-[11px] font-semibold text-[#5A6570]">
+              {members.length}
             </span>
           </button>
         </nav>
@@ -108,6 +147,32 @@ export default function WorkspaceDashboard({
       {/* Main Content Area */}
       <main className="atom-scrollbar flex-1 overflow-y-auto px-6 py-8 sm:px-10">
         <div className="mx-auto max-w-5xl space-y-8">
+          {/* Mobile Tab Switcher */}
+          <div className="flex gap-2 md:hidden">
+            <button
+              type="button"
+              onClick={() => setSidebarTab('boards')}
+              className={`rounded-md px-3 py-1.5 text-xs font-semibold ${
+                sidebarTab === 'boards'
+                  ? 'bg-[#FDF3EE] text-[#D95D39]'
+                  : 'border border-[#E5E0D8] bg-white text-[#5A6570]'
+              }`}
+            >
+              Boards ({boards.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSidebarTab('members')}
+              className={`rounded-md px-3 py-1.5 text-xs font-semibold ${
+                sidebarTab === 'members'
+                  ? 'bg-[#FDF3EE] text-[#D95D39]'
+                  : 'border border-[#E5E0D8] bg-white text-[#5A6570]'
+              }`}
+            >
+              Members &amp; Roles ({members.length})
+            </button>
+          </div>
+
           {sidebarTab === 'boards' ? (
             <>
               {/* Header row */}
@@ -117,9 +182,17 @@ export default function WorkspaceDashboard({
                     <FolderKanban className="h-5 w-5" />
                   </div>
                   <div>
-                    <h1 className="text-lg font-bold tracking-tight text-[#182026]">
-                      AtomBoard Workspace
-                    </h1>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h1 className="text-lg font-bold tracking-tight text-[#182026]">
+                        AtomBoard Workspace
+                      </h1>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${(ROLE_META[activeRole] || ROLE_META.owner).badgeClass}`}
+                      >
+                        <Shield className="h-3 w-3" />
+                        {(ROLE_META[activeRole] || ROLE_META.owner).label}
+                      </span>
+                    </div>
                     <p className="text-xs text-[#5A6570]">
                       {boards.length} board{boards.length === 1 ? '' : 's'} · {totalListsCount} list{totalListsCount === 1 ? '' : 's'} · {totalCardsCount} card{totalCardsCount === 1 ? '' : 's'}
                     </p>
@@ -140,11 +213,19 @@ export default function WorkspaceDashboard({
 
               {/* Your Boards Grid */}
               <section>
-                <div className="mb-4 flex items-center gap-2">
-                  <LayoutGrid className="h-4 w-4 text-[#5A6570]" />
-                  <h2 className="text-base font-bold tracking-tight text-[#182026]">
-                    Your Boards
-                  </h2>
+                <div className="mb-4 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <LayoutGrid className="h-4 w-4 text-[#5A6570]" />
+                    <h2 className="text-base font-bold tracking-tight text-[#182026]">
+                      Your Boards
+                    </h2>
+                  </div>
+                  {!canManageBoards && (
+                    <span className="inline-flex items-center gap-1 text-xs text-[#5A6570]">
+                      <Lock className="h-3.5 w-3.5" />
+                      <span>Board creation &amp; deletion require Owner role</span>
+                    </span>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -167,7 +248,7 @@ export default function WorkspaceDashboard({
                           className="absolute inset-0 text-left focus:outline-none focus:ring-2 focus:ring-[#D95D39]"
                           aria-label={`Open board ${board.title}`}
                         />
-                        <div className="relative z-10 flex items-start justify-between gap-2 pointer-events-none">
+                        <div className="pointer-events-none relative z-10 flex items-start justify-between gap-2">
                           <span className="line-clamp-2 text-sm font-bold leading-snug text-white">
                             {board.title}
                           </span>
@@ -184,7 +265,7 @@ export default function WorkspaceDashboard({
                             {board.listIds.length} list{board.listIds.length === 1 ? '' : 's'} · {boardCardsCount} card{boardCardsCount === 1 ? '' : 's'}
                           </span>
 
-                          {boards.length > 1 && (
+                          {canManageBoards && boards.length > 1 && (
                             confirmDeleteId === board.id ? (
                               <span className="flex items-center gap-1 rounded bg-black/50 px-1.5 py-0.5 text-[10px]">
                                 <button
@@ -228,45 +309,223 @@ export default function WorkspaceDashboard({
                     )
                   })}
 
-                  {/* Muted stone Create New Board tile */}
-                  <button
-                    type="button"
-                    onClick={onOpenCreateBoard}
-                    className="flex h-24 flex-col items-center justify-center gap-1.5 rounded-lg border border-[#E5E0D8] bg-[#F4F2EE] p-3.5 text-sm font-medium text-[#5A6570] transition hover:border-[#D95D39]/40 hover:bg-[#ECE8E1] hover:text-[#182026]"
-                  >
-                    <Plus className="h-4 w-4" />
-                    <span>Create new board</span>
-                  </button>
+                  {/* Muted stone Create New Board tile (Owner only) */}
+                  {canManageBoards && (
+                    <button
+                      type="button"
+                      onClick={onOpenCreateBoard}
+                      className="flex h-24 flex-col items-center justify-center gap-1.5 rounded-lg border border-[#E5E0D8] bg-[#F4F2EE] p-3.5 text-sm font-medium text-[#5A6570] transition hover:border-[#D95D39]/40 hover:bg-[#ECE8E1] hover:text-[#182026]"
+                    >
+                      <Plus className="h-4 w-4" />
+                      <span>Create new board</span>
+                    </button>
+                  )}
                 </div>
               </section>
             </>
           ) : (
-            /* Workspace & Storage Overview (Members tab) */
-            <section className="space-y-5">
-              <div className="border-b border-[#E5E0D8] pb-4">
-                <h1 className="text-lg font-bold tracking-tight text-[#182026]">
-                  Workspace &amp; Storage Overview
-                </h1>
-                <p className="mt-0.5 text-xs text-[#5A6570]">
-                  Active workspace summary and persistence status.
-                </p>
+            /* Members & Role-Based Access Management */
+            <section className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E0D8] pb-4">
+                <div>
+                  <h1 className="text-lg font-bold tracking-tight text-[#182026]">
+                    Members &amp; Role-Based Access
+                  </h1>
+                  <p className="mt-0.5 text-xs text-[#5A6570]">
+                    Manage workspace collaborators and test permissions across Owner, Member, and Viewer roles.
+                  </p>
+                </div>
+
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-[#C5DEC9] bg-[#E3EFE6] px-2.5 py-1 text-xs font-semibold text-[#1F4E37]">
+                  <Database className="h-3.5 w-3.5" />
+                  <span>{syncStatus === 'sqlite' ? 'SQLite + Local' : 'Browser Local'}</span>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div className="rounded-lg border border-[#E5E0D8] bg-[#FFFFFF] p-4 shadow-xs">
-                  <div className="text-xs font-medium text-[#5A6570]">Total Boards</div>
-                  <div className="mt-1 text-2xl font-bold text-[#182026]">{boards.length}</div>
+              {!canManageMembers && (
+                <div className="flex items-center gap-2 rounded-lg border border-[#CBDCE5] bg-[#E6EEF3] px-4 py-2.5 text-xs font-medium text-[#264653]">
+                  <Lock className="h-4 w-4 shrink-0" />
+                  <span>
+                    You are currently viewing as <strong>{(ROLE_META[activeRole] || ROLE_META.owner).label}</strong>. Switch to an Owner role to add members or change role assignments.
+                  </span>
                 </div>
-                <div className="rounded-lg border border-[#E5E0D8] bg-[#FFFFFF] p-4 shadow-xs">
-                  <div className="text-xs font-medium text-[#5A6570]">Total Lists</div>
-                  <div className="mt-1 text-2xl font-bold text-[#182026]">{totalListsCount}</div>
-                </div>
-                <div className="rounded-lg border border-[#E5E0D8] bg-[#FFFFFF] p-4 shadow-xs">
-                  <div className="text-xs font-medium text-[#5A6570]">Persistence Mode</div>
-                  <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-[#C5DEC9] bg-[#E3EFE6] px-2.5 py-0.5 text-xs font-semibold text-[#1F4E37]">
-                    <Database className="h-3.5 w-3.5" />
-                    <span>{syncStatus === 'sqlite' ? 'SQLite + Local' : 'Browser Local'}</span>
+              )}
+
+              {/* Add Member Form (Owner only) */}
+              {canManageMembers && (
+                <form
+                  onSubmit={handleAddMemberSubmit}
+                  className="rounded-xl border border-[#E5E0D8] bg-[#FFFFFF] p-4 shadow-xs"
+                >
+                  <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#5A6570]">
+                    <UserPlus className="h-4 w-4 text-[#D95D39]" />
+                    <span>Add Workspace Member</span>
                   </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                    <input
+                      type="text"
+                      required
+                      value={newMemberName}
+                      onChange={(e) => setNewMemberName(e.target.value)}
+                      placeholder="Full name (e.g., Priya Nair)"
+                      className="atom-input rounded-md px-3 py-1.5 text-sm placeholder:text-[#5A6570]"
+                    />
+                    <input
+                      type="email"
+                      value={newMemberEmail}
+                      onChange={(e) => setNewMemberEmail(e.target.value)}
+                      placeholder="Email (optional)"
+                      className="atom-input rounded-md px-3 py-1.5 text-sm placeholder:text-[#5A6570]"
+                    />
+                    <select
+                      aria-label="New member role"
+                      value={newMemberRole}
+                      onChange={(e) => setNewMemberRole(e.target.value)}
+                      className="atom-input rounded-md px-3 py-1.5 text-sm text-[#182026]"
+                    >
+                      {ROLES.map((r) => (
+                        <option key={r} value={r}>
+                          {ROLE_META[r].label}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="submit"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#D95D39] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#B84A2A]"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Add Member</span>
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* Members Table */}
+              <div className="overflow-hidden rounded-xl border border-[#E5E0D8] bg-[#FFFFFF] shadow-xs">
+                <div className="border-b border-[#E5E0D8] bg-[#F4F2EE] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[#5A6570]">
+                  Workspace Members ({members.length})
+                </div>
+                <div className="divide-y divide-[#E5E0D8]">
+                  {members.map((member) => {
+                    const isCurrent = activeMember?.id === member.id
+                    const meta = ROLE_META[member.role] || ROLE_META.member
+                    const isLastOwner = member.role === 'owner' && ownerCount <= 1
+
+                    return (
+                      <div
+                        key={member.id}
+                        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1B3B36] text-xs font-bold text-white">
+                            {member.name.slice(0, 2).toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="truncate text-sm font-semibold text-[#182026]">
+                                {member.name}
+                              </span>
+                              {isCurrent && (
+                                <span className="rounded-full bg-[#FDF3EE] px-2 py-0.5 text-[10px] font-semibold text-[#D95D39]">
+                                  Active Session
+                                </span>
+                              )}
+                            </div>
+                            <p className="truncate text-xs text-[#5A6570]">
+                              {member.email || 'No email specified'}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          {!isCurrent && onSelectActiveMember && (
+                            <button
+                              type="button"
+                              onClick={() => onSelectActiveMember(member.id)}
+                              className="rounded-md border border-[#E5E0D8] bg-[#FAF8F5] px-2.5 py-1 text-xs font-medium text-[#5A6570] transition hover:border-[#D95D39]/40 hover:text-[#182026]"
+                            >
+                              Act as
+                            </button>
+                          )}
+
+                          {canManageMembers ? (
+                            <select
+                              aria-label={`Role for ${member.name}`}
+                              value={member.role}
+                              disabled={isLastOwner}
+                              title={
+                                isLastOwner
+                                  ? 'At least one Owner is required'
+                                  : 'Change member role'
+                              }
+                              onChange={(e) => onUpdateMemberRole(member.id, e.target.value)}
+                              className={`rounded-md border px-2.5 py-1 text-xs font-semibold disabled:opacity-70 ${meta.badgeClass}`}
+                            >
+                              {ROLES.map((r) => (
+                                <option key={r} value={r}>
+                                  {ROLE_META[r].label}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <span
+                              className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${meta.badgeClass}`}
+                            >
+                              {meta.label}
+                            </span>
+                          )}
+
+                          {canManageMembers && !isLastOwner && members.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => onRemoveMember(member.id)}
+                              title={`Remove ${member.name}`}
+                              className="rounded-md p-1.5 text-[#5A6570] transition hover:bg-[#FCE8E3] hover:text-[#9E351B]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Permission Matrix */}
+              <div className="overflow-hidden rounded-xl border border-[#E5E0D8] bg-[#FFFFFF] shadow-xs">
+                <div className="border-b border-[#E5E0D8] bg-[#F4F2EE] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[#5A6570]">
+                  Permission Matrix
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[#E5E0D8] text-[#5A6570]">
+                        <th className="px-4 py-2.5 font-semibold">Capability</th>
+                        <th className="px-4 py-2.5 text-center font-semibold">Owner</th>
+                        <th className="px-4 py-2.5 text-center font-semibold">Member</th>
+                        <th className="px-4 py-2.5 text-center font-semibold">Viewer</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E5E0D8]">
+                      {ROLE_CAPABILITIES.map((row) => (
+                        <tr key={row.label} className="hover:bg-[#FAF8F5]">
+                          <td className="px-4 py-2.5 font-medium text-[#182026]">
+                            {row.label}
+                          </td>
+                          {ROLES.map((roleKey) => (
+                            <td key={roleKey} className="px-4 py-2.5 text-center">
+                              {row[roleKey] ? (
+                                <Check className="mx-auto h-4 w-4 text-[#1F4E37]" />
+                              ) : (
+                                <X className="mx-auto h-4 w-4 text-[#5A6570]/40" />
+                              )}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             </section>

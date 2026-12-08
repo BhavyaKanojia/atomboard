@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
-import { createFreshWorkspaceState } from '../data/seedBoards'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { createDefaultMembers, createFreshWorkspaceState } from '../data/seedBoards'
 import { reorderListIds, moveCardInLists } from '../utils/reorder'
+import { ROLES, getPermissions, normalizeRole } from '../utils/permissions'
 
 export const STORAGE_KEY = 'atomboard_state_v2'
 export const WORKSPACE_ID_KEY = 'atomboard_workspace_id'
@@ -90,9 +91,36 @@ export function validateAtomBoardState(raw) {
     ? raw.activeBoardId
     : sanitizedBoards[0].id
 
+  const rawMembers = Array.isArray(raw.members) ? raw.members : []
+  const sanitizedMembers = rawMembers
+    .filter((m) => m && typeof m === 'object' && typeof m.name === 'string')
+    .map((m, idx) => ({
+      id: typeof m.id === 'string' && m.id.trim() ? m.id.trim() : `member-${idx + 1}`,
+      name: m.name.trim() || 'Workspace Member',
+      email: typeof m.email === 'string' ? m.email.trim() : '',
+      role: ROLES.includes(m.role) ? m.role : 'member',
+    }))
+
+  if (sanitizedMembers.length === 0) {
+    sanitizedMembers.push(...createDefaultMembers())
+  } else if (!sanitizedMembers.some((m) => m.role === 'owner')) {
+    sanitizedMembers[0] = { ...sanitizedMembers[0], role: 'owner' }
+  }
+
+  const currentMemberId = sanitizedMembers.some((m) => m.id === raw.currentMemberId)
+    ? raw.currentMemberId
+    : sanitizedMembers[0].id
+
+  const activeRole = ROLES.includes(raw.activeRole)
+    ? raw.activeRole
+    : sanitizedMembers.find((m) => m.id === currentMemberId)?.role || 'owner'
+
   return {
     version: 1,
     activeBoardId,
+    activeRole,
+    currentMemberId,
+    members: sanitizedMembers,
     boards: sanitizedBoards,
     lists: sanitizedLists,
     cards: sanitizedCards,
@@ -200,13 +228,15 @@ export function useBoardStorage() {
     }
   }, [workspaceId])
 
-  // Debounced sync to SQLite when backend is connected
+  // Debounced sync to SQLite when backend is connected (never write as viewer)
   useEffect(() => {
     if (syncStatus !== 'sqlite') return
     if (skipNextSyncRef.current) {
       skipNextSyncRef.current = false
       return
     }
+    const roleForWrite = normalizeRole(state.activeRole)
+    if (roleForWrite === 'viewer') return
 
     const timer = setTimeout(async () => {
       try {
@@ -214,7 +244,10 @@ export function useBoardStorage() {
           `${API_BASE_URL}/api/state?workspaceId=${encodeURIComponent(workspaceId)}`,
           {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'X-User-Role': roleForWrite,
+            },
             body: JSON.stringify(state),
           }
         )
@@ -232,6 +265,120 @@ export function useBoardStorage() {
   const activeBoard =
     state.boards.find((b) => b.id === state.activeBoardId) || state.boards[0]
 
+  const members = state.members || createDefaultMembers()
+  const activeRole = normalizeRole(state.activeRole)
+  const permissions = useMemo(() => getPermissions(activeRole), [activeRole])
+  const activeMember = useMemo(
+    () =>
+      members.find((m) => m.id === state.currentMemberId) ||
+      members.find((m) => m.role === activeRole) ||
+      members[0],
+    [members, state.currentMemberId, activeRole]
+  )
+
+  const setActiveRole = useCallback((nextRole) => {
+    const cleanRole = normalizeRole(nextRole)
+    setState((prev) => {
+      const list = prev.members || createDefaultMembers()
+      const matchingMember = list.find((m) => m.role === cleanRole)
+      return {
+        ...prev,
+        activeRole: cleanRole,
+        currentMemberId: matchingMember ? matchingMember.id : prev.currentMemberId,
+      }
+    })
+  }, [])
+
+  const selectActiveMember = useCallback((memberId) => {
+    setState((prev) => {
+      const list = prev.members || createDefaultMembers()
+      const target = list.find((m) => m.id === memberId)
+      if (!target) return prev
+      return {
+        ...prev,
+        currentMemberId: target.id,
+        activeRole: normalizeRole(target.role),
+      }
+    })
+  }, [])
+
+  const addMember = useCallback(({ name, email = '', role = 'member' }) => {
+    const cleanName = name.trim()
+    if (!cleanName) return null
+    const cleanRole = normalizeRole(role)
+    const memberId = createId('member')
+    let created = false
+
+    setState((prev) => {
+      if (!getPermissions(prev.activeRole).canManageMembers) return prev
+      const existing = prev.members || createDefaultMembers()
+      created = true
+      return {
+        ...prev,
+        members: [
+          ...existing,
+          {
+            id: memberId,
+            name: cleanName,
+            email: email.trim(),
+            role: cleanRole,
+          },
+        ],
+      }
+    })
+
+    return created ? memberId : null
+  }, [])
+
+  const updateMemberRole = useCallback((memberId, nextRole) => {
+    const cleanRole = normalizeRole(nextRole)
+    setState((prev) => {
+      if (!getPermissions(prev.activeRole).canManageMembers) return prev
+      const existing = prev.members || createDefaultMembers()
+      const target = existing.find((m) => m.id === memberId)
+      if (!target) return prev
+
+      const ownerCount = existing.filter((m) => m.role === 'owner').length
+      if (target.role === 'owner' && cleanRole !== 'owner' && ownerCount <= 1) {
+        return prev
+      }
+
+      const nextMembers = existing.map((m) =>
+        m.id === memberId ? { ...m, role: cleanRole } : m
+      )
+
+      return {
+        ...prev,
+        members: nextMembers,
+        activeRole: prev.currentMemberId === memberId ? cleanRole : prev.activeRole,
+      }
+    })
+  }, [])
+
+  const removeMember = useCallback((memberId) => {
+    setState((prev) => {
+      if (!getPermissions(prev.activeRole).canManageMembers) return prev
+      const existing = prev.members || createDefaultMembers()
+      if (existing.length <= 1) return prev
+      const target = existing.find((m) => m.id === memberId)
+      if (!target) return prev
+
+      const ownerCount = existing.filter((m) => m.role === 'owner').length
+      if (target.role === 'owner' && ownerCount <= 1) return prev
+
+      const nextMembers = existing.filter((m) => m.id !== memberId)
+      const fallback = nextMembers.find((m) => m.role === 'owner') || nextMembers[0]
+      const removedActive = prev.currentMemberId === memberId
+
+      return {
+        ...prev,
+        members: nextMembers,
+        currentMemberId: removedActive ? fallback.id : prev.currentMemberId,
+        activeRole: removedActive ? fallback.role : prev.activeRole,
+      }
+    })
+  }, [])
+
   const selectBoard = useCallback((boardId) => {
     setState((prev) => ({
       ...prev,
@@ -243,8 +390,11 @@ export function useBoardStorage() {
     const cleanTitle = title.trim()
     if (!cleanTitle) return null
     const boardId = createId('board')
+    let created = false
 
     setState((prev) => {
+      if (!getPermissions(prev.activeRole).canManageBoards) return prev
+      created = true
       const nextLists = { ...prev.lists }
       let listIds = []
 
@@ -277,22 +427,26 @@ export function useBoardStorage() {
       }
     })
 
-    return boardId
+    return created ? boardId : null
   }, [])
 
   const renameBoard = useCallback((boardId, nextTitle) => {
     const cleanTitle = nextTitle.trim()
     if (!cleanTitle) return
-    setState((prev) => ({
-      ...prev,
-      boards: prev.boards.map((b) =>
-        b.id === boardId ? { ...b, title: cleanTitle } : b
-      ),
-    }))
+    setState((prev) => {
+      if (!getPermissions(prev.activeRole).canManageBoards) return prev
+      return {
+        ...prev,
+        boards: prev.boards.map((b) =>
+          b.id === boardId ? { ...b, title: cleanTitle } : b
+        ),
+      }
+    })
   }, [])
 
   const deleteBoard = useCallback((boardId) => {
     setState((prev) => {
+      if (!getPermissions(prev.activeRole).canManageBoards) return prev
       if (prev.boards.length <= 1) return prev
       const boardToDelete = prev.boards.find((b) => b.id === boardId)
       if (!boardToDelete) return prev
@@ -328,10 +482,13 @@ export function useBoardStorage() {
     const cleanTitle = title.trim()
     if (!cleanTitle) return null
     const listId = createId('list')
+    let created = false
 
     setState((prev) => {
+      if (!getPermissions(prev.activeRole).canEditLists) return prev
       const board = prev.boards.find((b) => b.id === boardId)
       if (!board) return prev
+      created = true
 
       return {
         ...prev,
@@ -350,13 +507,14 @@ export function useBoardStorage() {
       }
     })
 
-    return listId
+    return created ? listId : null
   }, [])
 
   const renameList = useCallback((listId, nextTitle) => {
     const cleanTitle = nextTitle.trim()
     if (!cleanTitle) return
     setState((prev) => {
+      if (!getPermissions(prev.activeRole).canEditLists) return prev
       const list = prev.lists[listId]
       if (!list) return prev
       return {
@@ -371,6 +529,7 @@ export function useBoardStorage() {
 
   const deleteList = useCallback((boardId, listId) => {
     setState((prev) => {
+      if (!getPermissions(prev.activeRole).canEditLists) return prev
       const list = prev.lists[listId]
       if (!list) return prev
 
@@ -396,14 +555,17 @@ export function useBoardStorage() {
   }, [])
 
   const reorderLists = useCallback((boardId, activeListId, overListId) => {
-    setState((prev) => ({
-      ...prev,
-      boards: prev.boards.map((b) =>
-        b.id === boardId
-          ? { ...b, listIds: reorderListIds(b.listIds, activeListId, overListId) }
-          : b
-      ),
-    }))
+    setState((prev) => {
+      if (!getPermissions(prev.activeRole).canEditLists) return prev
+      return {
+        ...prev,
+        boards: prev.boards.map((b) =>
+          b.id === boardId
+            ? { ...b, listIds: reorderListIds(b.listIds, activeListId, overListId) }
+            : b
+        ),
+      }
+    })
   }, [])
 
   const addCard = useCallback((listId, cardInput) => {
@@ -421,10 +583,13 @@ export function useBoardStorage() {
       checklist: Array.isArray(cardInput?.checklist) ? cardInput.checklist : [],
       createdAt: new Date().toISOString(),
     }
+    let created = false
 
     setState((prev) => {
+      if (!getPermissions(prev.activeRole).canEditCards) return prev
       const list = prev.lists[listId]
       if (!list) return prev
+      created = true
       return {
         ...prev,
         lists: {
@@ -441,11 +606,12 @@ export function useBoardStorage() {
       }
     })
 
-    return cardId
+    return created ? cardId : null
   }, [])
 
   const updateCard = useCallback((cardId, updates) => {
     setState((prev) => {
+      if (!getPermissions(prev.activeRole).canEditCards) return prev
       const existing = prev.cards[cardId]
       if (!existing) return prev
       return {
@@ -463,6 +629,7 @@ export function useBoardStorage() {
 
   const deleteCard = useCallback((listId, cardId) => {
     setState((prev) => {
+      if (!getPermissions(prev.activeRole).canEditCards) return prev
       const list = prev.lists[listId]
       const nextCards = { ...prev.cards }
       delete nextCards[cardId]
@@ -485,6 +652,7 @@ export function useBoardStorage() {
 
   const moveCard = useCallback((moveArgs) => {
     setState((prev) => {
+      if (!getPermissions(prev.activeRole).canEditCards) return prev
       const nextLists = moveCardInLists(prev.lists, moveArgs)
       if (nextLists === prev.lists) return prev
       return {
@@ -495,24 +663,38 @@ export function useBoardStorage() {
   }, [])
 
   const resetWorkspace = useCallback(() => {
-    const fresh = createFreshWorkspaceState()
-    setState(fresh)
+    setState((prev) => {
+      if (!getPermissions(prev.activeRole).canClearWorkspace) return prev
+      return createFreshWorkspaceState()
+    })
     setStorageRecovered(false)
   }, [])
 
   const importState = useCallback((rawJson) => {
+    if (!permissions.canImport) {
+      throw new Error('Owner access is required to import workspace JSON.')
+    }
     const validated = validateAtomBoardState(rawJson)
     setState(validated)
     setStorageRecovered(false)
     return validated
-  }, [])
+  }, [permissions.canImport])
 
   return {
     state,
     activeBoard,
+    activeRole,
+    activeMember,
+    members,
+    permissions,
     syncStatus,
     storageRecovered,
     dismissStorageWarning: () => setStorageRecovered(false),
+    setActiveRole,
+    selectActiveMember,
+    addMember,
+    updateMemberRole,
+    removeMember,
     selectBoard,
     createBoard,
     renameBoard,

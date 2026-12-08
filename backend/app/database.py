@@ -47,15 +47,30 @@ def _new_id(prefix: str) -> str:
     return f"{prefix}-{uuid.uuid4().hex[:8]}"
 
 
+def default_members() -> List[Dict[str, Any]]:
+    return [
+        {
+            "id": "member-owner",
+            "name": "Workspace Owner",
+            "email": "owner@atomboard.local",
+            "role": "owner",
+        }
+    ]
+
+
 def build_empty_workspace() -> Dict[str, Any]:
     board_id = _new_id("board")
     todo_id = _new_id("list")
     progress_id = _new_id("list")
     done_id = _new_id("list")
+    members = default_members()
 
     return {
         "version": 1,
         "activeBoardId": board_id,
+        "activeRole": "owner",
+        "currentMemberId": members[0]["id"],
+        "members": members,
         "boards": [
             {
                 "id": board_id,
@@ -105,6 +120,21 @@ def _write_workspace_in_conn(conn: sqlite3.Connection, state: Dict[str, Any]) ->
     conn.execute(
         "INSERT INTO meta (key, value) VALUES ('active_board_id', ?);",
         (active_board_id,),
+    )
+    members = state.get("members") or default_members()
+    active_role = state.get("activeRole", "owner")
+    current_member_id = state.get("currentMemberId", members[0]["id"])
+    conn.execute(
+        "INSERT INTO meta (key, value) VALUES ('members_json', ?);",
+        (json.dumps(members),),
+    )
+    conn.execute(
+        "INSERT INTO meta (key, value) VALUES ('active_role', ?);",
+        (active_role,),
+    )
+    conn.execute(
+        "INSERT INTO meta (key, value) VALUES ('current_member_id', ?);",
+        (current_member_id,),
     )
 
     for b_idx, board in enumerate(boards):
@@ -248,13 +278,32 @@ def get_workspace_state(db_path: Optional[Path] = None) -> Dict[str, Any]:
             for br in board_rows
         ]
 
-        active_board_id = meta_row["value"] if meta_row else ""
+        meta_rows = {
+            r["key"]: r["value"]
+            for r in conn.execute("SELECT key, value FROM meta;").fetchall()
+        }
+        active_board_id = meta_rows.get("active_board_id", "")
         if boards and not any(b["id"] == active_board_id for b in boards):
             active_board_id = boards[0]["id"]
+
+        try:
+            members = json.loads(meta_rows.get("members_json", ""))
+            if not isinstance(members, list) or len(members) == 0:
+                members = default_members()
+        except Exception:
+            members = default_members()
+
+        active_role = meta_rows.get("active_role", "owner")
+        if active_role not in ("owner", "member", "viewer"):
+            active_role = "owner"
+        current_member_id = meta_rows.get("current_member_id", members[0]["id"])
 
         return {
             "version": 1,
             "activeBoardId": active_board_id,
+            "activeRole": active_role,
+            "currentMemberId": current_member_id,
+            "members": members,
             "boards": boards,
             "lists": lists_map,
             "cards": cards_map,
@@ -568,4 +617,92 @@ def move_card(
                 (target_list_id, pos, cid),
             )
 
+    return get_workspace_state(db_path)
+
+
+
+def add_member(
+    name: str,
+    email: str = "",
+    role: str = "member",
+    db_path: Optional[Path] = None,
+) -> Dict[str, Any]:
+    state = get_workspace_state(db_path)
+    members = list(state.get("members") or default_members())
+    members.append(
+        {
+            "id": _new_id("member"),
+            "name": name.strip(),
+            "email": email.strip(),
+            "role": role,
+        }
+    )
+    with get_connection(db_path) as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO meta (key, value) VALUES ('members_json', ?);",
+            (json.dumps(members),),
+        )
+    return get_workspace_state(db_path)
+
+
+def update_member_role(
+    member_id: str,
+    role: str,
+    db_path: Optional[Path] = None,
+) -> Optional[Dict[str, Any]]:
+    state = get_workspace_state(db_path)
+    members = list(state.get("members") or default_members())
+    target = next((m for m in members if m["id"] == member_id), None)
+    if not target:
+        return None
+    owner_count = sum(1 for m in members if m["role"] == "owner")
+    if target["role"] == "owner" and role != "owner" and owner_count <= 1:
+        raise ValueError("Cannot demote the last remaining owner")
+
+    for m in members:
+        if m["id"] == member_id:
+            m["role"] = role
+
+    with get_connection(db_path) as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO meta (key, value) VALUES ('members_json', ?);",
+            (json.dumps(members),),
+        )
+        if state.get("currentMemberId") == member_id:
+            conn.execute(
+                "INSERT OR REPLACE INTO meta (key, value) VALUES ('active_role', ?);",
+                (role,),
+            )
+    return get_workspace_state(db_path)
+
+
+def remove_member(
+    member_id: str,
+    db_path: Optional[Path] = None,
+) -> Optional[Dict[str, Any]]:
+    state = get_workspace_state(db_path)
+    members = list(state.get("members") or default_members())
+    target = next((m for m in members if m["id"] == member_id), None)
+    if not target:
+        return None
+    owner_count = sum(1 for m in members if m["role"] == "owner")
+    if target["role"] == "owner" and owner_count <= 1:
+        raise ValueError("Cannot remove the last remaining owner")
+
+    members = [m for m in members if m["id"] != member_id]
+    with get_connection(db_path) as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO meta (key, value) VALUES ('members_json', ?);",
+            (json.dumps(members),),
+        )
+        if state.get("currentMemberId") == member_id and members:
+            fallback = next((m for m in members if m["role"] == "owner"), members[0])
+            conn.execute(
+                "INSERT OR REPLACE INTO meta (key, value) VALUES ('current_member_id', ?);",
+                (fallback["id"],),
+            )
+            conn.execute(
+                "INSERT OR REPLACE INTO meta (key, value) VALUES ('active_role', ?);",
+                (fallback["role"],),
+            )
     return get_workspace_state(db_path)

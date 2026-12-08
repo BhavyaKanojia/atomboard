@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Calendar,
   CheckSquare,
+  Lock,
   Plus,
   Square,
   Tag,
@@ -16,11 +17,13 @@ export default function CardModal({
   card,
   listId,
   boardLists,
+  permissions,
   onClose,
   onSave,
   onDelete,
   onMoveToList,
 }) {
+  const canEdit = permissions ? permissions.canEditCards : true
   const [title, setTitle] = useState(card.title)
   const [description, setDescription] = useState(card.description || '')
   const [priority, setPriority] = useState(card.priority || 'Medium')
@@ -47,6 +50,7 @@ export default function CardModal({
   const { total, completed } = getChecklistStats(checklist)
 
   function toggleTag(tagName) {
+    if (!canEdit) return
     setTags((prev) =>
       prev.includes(tagName)
         ? prev.filter((t) => t !== tagName)
@@ -56,6 +60,7 @@ export default function CardModal({
 
   function handleAddCustomTag(e) {
     e.preventDefault()
+    if (!canEdit) return
     const clean = customTag.trim()
     if (!clean) return
     if (!tags.includes(clean)) {
@@ -65,6 +70,7 @@ export default function CardModal({
   }
 
   function handleToggleSubtask(subtaskId) {
+    if (!canEdit) return
     setChecklist((prev) =>
       prev.map((item) =>
         item.id === subtaskId ? { ...item, done: !item.done } : item
@@ -74,6 +80,7 @@ export default function CardModal({
 
   function handleAddSubtask(e) {
     e.preventDefault()
+    if (!canEdit) return
     const clean = newSubtask.trim()
     if (!clean) return
     setChecklist((prev) => [
@@ -88,12 +95,13 @@ export default function CardModal({
   }
 
   function handleRemoveSubtask(subtaskId) {
+    if (!canEdit) return
     setChecklist((prev) => prev.filter((item) => item.id !== subtaskId))
   }
 
   function handleSave(e) {
     e.preventDefault()
-    if (!title.trim()) return
+    if (!canEdit || !title.trim()) return
 
     onSave(card.id, {
       title: title.trim(),
@@ -132,19 +140,27 @@ export default function CardModal({
           {/* Header */}
           <div className="flex items-start justify-between gap-4 bg-[#FAF8F5] p-5">
             <div className="flex-1 space-y-1.5">
-              <label
-                htmlFor="card-modal-title"
-                className="block text-[11px] font-semibold uppercase tracking-wider text-[#5A6570]"
-              >
-                Task Title
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="card-modal-title"
+                  className="block text-[11px] font-semibold uppercase tracking-wider text-[#5A6570]"
+                >
+                  Task Title
+                </label>
+                {!canEdit && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#CBDCE5] bg-[#E6EEF3] px-2.5 py-0.5 text-[11px] font-semibold text-[#264653]">
+                    <Lock className="h-3 w-3" /> Read-only (Viewer)
+                  </span>
+                )}
+              </div>
               <input
                 id="card-modal-title"
                 type="text"
                 required
+                readOnly={!canEdit}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="atom-input w-full rounded-lg px-3 py-2 text-base font-bold text-[#182026]"
+                className="atom-input w-full rounded-lg px-3 py-2 text-base font-bold text-[#182026] read-only:bg-[#F4F2EE]"
               />
             </div>
             <button
@@ -166,9 +182,10 @@ export default function CardModal({
                   List Column
                 </label>
                 <select
+                  disabled={!canEdit}
                   value={targetListId}
                   onChange={(e) => setTargetListId(e.target.value)}
-                  className="atom-input w-full rounded-lg px-3 py-2 text-sm text-[#182026]"
+                  className="atom-input w-full rounded-lg px-3 py-2 text-sm text-[#182026] disabled:bg-[#F4F2EE] disabled:opacity-80"
                 >
                   {boardLists.map((col) => (
                     <option key={col.id} value={col.id}>
@@ -183,9 +200,10 @@ export default function CardModal({
                   Priority
                 </label>
                 <select
+                  disabled={!canEdit}
                   value={priority}
                   onChange={(e) => setPriority(e.target.value)}
-                  className="atom-input w-full rounded-lg px-3 py-2 text-sm text-[#182026]"
+                  className="atom-input w-full rounded-lg px-3 py-2 text-sm text-[#182026] disabled:bg-[#F4F2EE] disabled:opacity-80"
                 >
                   {PRIORITY_OPTIONS.map((p) => (
                     <option key={p} value={p}>
@@ -209,13 +227,14 @@ export default function CardModal({
                 <div className="flex items-center gap-1.5">
                   <input
                     type="date"
+                    disabled={!canEdit}
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
-                    className={`atom-input w-full rounded-lg px-2.5 py-2 text-sm text-[#182026] ${
+                    className={`atom-input w-full rounded-lg px-2.5 py-2 text-sm text-[#182026] disabled:bg-[#F4F2EE] disabled:opacity-80 ${
                       overdue ? 'border-[#F4C8BC] bg-[#FCE8E3]/40' : ''
                     }`}
                   />
-                  {dueDate && (
+                  {canEdit && dueDate && (
                     <button
                       type="button"
                       onClick={() => setDueDate('')}
@@ -236,10 +255,15 @@ export default function CardModal({
               </label>
               <textarea
                 rows={4}
+                readOnly={!canEdit}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Add architecture context, test criteria, or hardware bench specs..."
-                className="atom-input w-full rounded-lg p-3 text-sm leading-relaxed text-[#182026] placeholder:text-[#5A6570]/70"
+                placeholder={
+                  canEdit
+                    ? 'Add architecture context, test criteria, or hardware bench specs...'
+                    : 'No description provided.'
+                }
+                className="atom-input w-full rounded-lg p-3 text-sm leading-relaxed text-[#182026] placeholder:text-[#5A6570]/70 read-only:bg-[#F4F2EE]"
               />
             </div>
 
@@ -255,8 +279,9 @@ export default function CardModal({
                     <button
                       key={tagName}
                       type="button"
+                      disabled={!canEdit}
                       onClick={() => toggleTag(tagName)}
-                      className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition ${
+                      className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition disabled:cursor-default ${
                         selected
                           ? 'border-[#D95D39] bg-[#FDF3EE] text-[#B84A2A]'
                           : 'border-[#E5E0D8] bg-[#F4F2EE] text-[#5A6570] hover:border-[#D5CFC5] hover:text-[#182026]'
@@ -267,27 +292,29 @@ export default function CardModal({
                   )
                 })}
               </div>
-              <div className="mt-2.5 flex items-center gap-2">
-                <input
-                  type="text"
-                  value={customTag}
-                  onChange={(e) => setCustomTag(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      handleAddCustomTag(e)
-                    }
-                  }}
-                  placeholder="Add custom tag..."
-                  className="atom-input w-48 rounded-md px-2.5 py-1 text-xs placeholder:text-[#5A6570]"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddCustomTag}
-                  className="rounded-md border border-[#E5E0D8] bg-[#F4F2EE] px-2.5 py-1 text-xs font-semibold text-[#182026] transition hover:bg-[#EAE6DF]"
-                >
-                  Add Tag
-                </button>
-              </div>
+              {canEdit && (
+                <div className="mt-2.5 flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={customTag}
+                    onChange={(e) => setCustomTag(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        handleAddCustomTag(e)
+                      }
+                    }}
+                    placeholder="Add custom tag..."
+                    className="atom-input w-48 rounded-md px-2.5 py-1 text-xs placeholder:text-[#5A6570]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddCustomTag}
+                    className="rounded-md border border-[#E5E0D8] bg-[#F4F2EE] px-2.5 py-1 text-xs font-semibold text-[#182026] transition hover:bg-[#EAE6DF]"
+                  >
+                    Add Tag
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Interactive Checklist */}
@@ -322,8 +349,9 @@ export default function CardModal({
                   >
                     <button
                       type="button"
+                      disabled={!canEdit}
                       onClick={() => handleToggleSubtask(item.id)}
-                      className="flex flex-1 items-center gap-2.5 text-left text-sm"
+                      className="flex flex-1 items-center gap-2.5 text-left text-sm disabled:cursor-default"
                     >
                       {item.done ? (
                         <CheckSquare className="h-4 w-4 shrink-0 text-[#2D6A4F]" />
@@ -340,91 +368,113 @@ export default function CardModal({
                         {item.text}
                       </span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveSubtask(item.id)}
-                      aria-label={`Delete subtask ${item.text}`}
-                      className="rounded p-1 text-[#5A6570] transition hover:bg-[#FCE8E3] hover:text-[#9E351B]"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveSubtask(item.id)}
+                        aria-label={`Delete subtask ${item.text}`}
+                        className="rounded p-1 text-[#5A6570] transition hover:bg-[#FCE8E3] hover:text-[#9E351B]"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>
 
-              <div className="mt-2.5 flex items-center gap-2">
-                <input
-                  type="text"
-                  value={newSubtask}
-                  onChange={(e) => setNewSubtask(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      handleAddSubtask(e)
-                    }
-                  }}
-                  placeholder="Add a subtask..."
-                  className="atom-input flex-1 rounded-md px-3 py-1.5 text-sm placeholder:text-[#5A6570]"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddSubtask}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#E5E0D8] bg-[#F4F2EE] px-3 py-1.5 text-xs font-semibold text-[#182026] transition hover:bg-[#EAE6DF]"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Add</span>
-                </button>
-              </div>
+              {canEdit && (
+                <div className="mt-2.5 flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={newSubtask}
+                    onChange={(e) => setNewSubtask(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        handleAddSubtask(e)
+                      }
+                    }}
+                    placeholder="Add a subtask..."
+                    className="atom-input flex-1 rounded-md px-3 py-1.5 text-sm placeholder:text-[#5A6570]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddSubtask}
+                    className="inline-flex items-center gap-1 rounded-md border border-[#E5E0D8] bg-[#F4F2EE] px-3 py-1.5 text-xs font-semibold text-[#182026] transition hover:bg-[#EAE6DF]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
           {/* Footer */}
           <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F4F2EE] px-5 py-3.5">
-            {confirmDelete ? (
-              <div className="flex items-center gap-2 rounded-lg border border-[#F4C8BC] bg-[#FCE8E3] px-3 py-1.5 text-xs">
-                <span className="font-medium text-[#9E351B]">Delete this card permanently?</span>
+            {canEdit ? (
+              confirmDelete ? (
+                <div className="flex items-center gap-2 rounded-lg border border-[#F4C8BC] bg-[#FCE8E3] px-3 py-1.5 text-xs">
+                  <span className="font-medium text-[#9E351B]">Delete this card permanently?</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDelete(listId, card.id)
+                      onClose()
+                    }}
+                    className="rounded bg-[#D95D39] px-2.5 py-1 font-semibold text-white hover:bg-[#B84A2A]"
+                  >
+                    Delete
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className="rounded px-2 py-1 text-[#5A6570] hover:text-[#182026]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
                 <button
                   type="button"
-                  onClick={() => {
-                    onDelete(listId, card.id)
-                    onClose()
-                  }}
-                  className="rounded bg-[#D95D39] px-2.5 py-1 font-semibold text-white hover:bg-[#B84A2A]"
+                  onClick={() => setConfirmDelete(true)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#F4C8BC] bg-[#FCE8E3] px-3 py-2 text-xs font-semibold text-[#9E351B] transition hover:bg-[#F7D7CE]"
                 >
-                  Delete
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Delete Card</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(false)}
-                  className="rounded px-2 py-1 text-[#5A6570] hover:text-[#182026]"
-                >
-                  Cancel
-                </button>
-              </div>
+              )
             ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#F4C8BC] bg-[#FCE8E3] px-3 py-2 text-xs font-semibold text-[#9E351B] transition hover:bg-[#F7D7CE]"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span>Delete Card</span>
-              </button>
+              <span className="text-xs font-medium text-[#5A6570]">
+                Switch to Member or Owner to edit this card.
+              </span>
             )}
 
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-md border border-[#E5E0D8] bg-[#FFFFFF] px-4 py-2 text-sm font-medium text-[#5A6570] transition hover:bg-[#FAF8F5] hover:text-[#182026]"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="rounded-md bg-[#D95D39] px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-[#B84A2A]"
-              >
-                Save Changes
-              </button>
+              {canEdit ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="rounded-md border border-[#E5E0D8] bg-[#FFFFFF] px-4 py-2 text-sm font-medium text-[#5A6570] transition hover:bg-[#FAF8F5] hover:text-[#182026]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="rounded-md bg-[#D95D39] px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-[#B84A2A]"
+                  >
+                    Save Changes
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-md bg-[#D95D39] px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-[#B84A2A]"
+                >
+                  Close
+                </button>
+              )}
             </div>
           </div>
         </form>

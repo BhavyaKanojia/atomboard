@@ -8,16 +8,21 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Shield,
   Sparkles,
   Trash2,
   X,
   Check,
 } from 'lucide-react'
 import { PRIORITY_OPTIONS } from '../data/seedBoards'
+import { ROLE_META, ROLES } from '../utils/permissions'
 
 export default function TopBar({
   boards,
   activeBoard,
+  activeRole = 'owner',
+  permissions,
+  onChangeRole,
   syncStatus,
   activeView = 'board',
   onChangeView,
@@ -51,11 +56,15 @@ export default function TopBar({
   const [confirmReset, setConfirmReset] = useState(false)
   const [confirmDeleteBoard, setConfirmDeleteBoard] = useState(false)
 
+  const canManageBoards = permissions ? permissions.canManageBoards : true
+  const canClearWorkspace = permissions ? permissions.canClearWorkspace : true
+  const roleMeta = ROLE_META[activeRole] || ROLE_META.owner
+
   const hasActiveFilters = searchQuery.trim() !== '' || priorityFilter !== 'All'
 
   function handleCreateSubmit(e) {
     e.preventDefault()
-    if (!newBoardTitle.trim()) return
+    if (!canManageBoards || !newBoardTitle.trim()) return
     onCreateBoard(newBoardTitle, { withStarterLists })
     setNewBoardTitle('')
     setWithStarterLists(true)
@@ -64,13 +73,14 @@ export default function TopBar({
   }
 
   function startRename() {
+    if (!canManageBoards) return
     setRenameValue(activeBoard.title)
     setIsRenamingBoard(true)
   }
 
   function submitRename(e) {
     e.preventDefault()
-    if (renameValue.trim()) {
+    if (canManageBoards && renameValue.trim()) {
       onRenameBoard(activeBoard.id, renameValue)
     }
     setIsRenamingBoard(false)
@@ -85,7 +95,7 @@ export default function TopBar({
             <button
               type="button"
               onClick={() => onChangeView(activeView === 'dashboard' ? 'board' : 'dashboard')}
-              title={activeView === 'dashboard' ? 'Back to active board' : 'View all boards'}
+              title={activeView === 'dashboard' ? 'Back to active board' : 'View all boards & members'}
               className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold transition ${
                 activeView === 'dashboard'
                   ? 'bg-[#FDF3EE] text-[#D95D39]'
@@ -124,7 +134,7 @@ export default function TopBar({
 
           {/* Board Switcher or Inline Rename */}
           {activeBoard && (
-            isRenamingBoard ? (
+            isRenamingBoard && canManageBoards ? (
               <form onSubmit={submitRename} className="flex items-center gap-1.5">
                 <input
                   type="text"
@@ -174,16 +184,18 @@ export default function TopBar({
                   <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5A6570]" />
                 </div>
 
-                <button
-                  type="button"
-                  onClick={startRename}
-                  title="Rename active board"
-                  className="rounded-md p-1.5 text-[#5A6570] transition hover:bg-[#F4F2EE] hover:text-[#182026]"
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                </button>
+                {canManageBoards && (
+                  <button
+                    type="button"
+                    onClick={startRename}
+                    title="Rename active board"
+                    className="rounded-md p-1.5 text-[#5A6570] transition hover:bg-[#F4F2EE] hover:text-[#182026]"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                )}
 
-                {boards.length > 1 && (
+                {canManageBoards && boards.length > 1 && (
                   confirmDeleteBoard ? (
                     <div className="flex items-center gap-1 rounded-md border border-[#F4C8BC] bg-[#FCE8E3] px-2 py-1 text-xs">
                       <span className="font-medium text-[#9E351B]">Delete board?</span>
@@ -220,20 +232,22 @@ export default function TopBar({
             )
           )}
 
-          {/* Primary Terracotta Create CTA */}
-          <button
-            type="button"
-            onClick={() => setIsCreatingBoard((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-md bg-[#D95D39] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#B84A2A]"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Create</span>
-          </button>
+          {/* Primary Terracotta Create CTA (Owner only) */}
+          {canManageBoards && (
+            <button
+              type="button"
+              onClick={() => setIsCreatingBoard((v) => !v)}
+              className="inline-flex items-center gap-1 rounded-md bg-[#D95D39] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#B84A2A]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Create</span>
+            </button>
+          )}
         </div>
 
-        {/* Center/Right: Search, Priority Filter, AI Summary, Export/Import, Clear */}
+        {/* Center/Right: Search, Priority Filter, AI Summary, Export/Import, Clear, Role Switcher */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-[190px] sm:w-56 lg:w-64">
+          <div className="relative min-w-[180px] sm:w-52 lg:w-60">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5A6570]" />
             <input
               type="text"
@@ -303,43 +317,72 @@ export default function TopBar({
             <span className="hidden md:inline">Export / Import</span>
           </button>
 
-          {confirmReset ? (
-            <div className="flex items-center gap-1 rounded-md border border-[#F4C8BC] bg-[#FCE8E3] px-2 py-1 text-xs">
-              <span className="font-medium text-[#9E351B]">Clear workspace?</span>
+          {canClearWorkspace && (
+            confirmReset ? (
+              <div className="flex items-center gap-1 rounded-md border border-[#F4C8BC] bg-[#FCE8E3] px-2 py-1 text-xs">
+                <span className="font-medium text-[#9E351B]">Clear workspace?</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onResetWorkspace()
+                    setConfirmReset(false)
+                  }}
+                  className="rounded bg-[#D95D39] px-1.5 py-0.5 font-semibold text-white hover:bg-[#B84A2A]"
+                >
+                  Confirm
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(false)}
+                  className="rounded px-1.5 py-0.5 text-[#5A6570] hover:text-[#182026]"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
               <button
                 type="button"
-                onClick={() => {
-                  onResetWorkspace()
+                onClick={() => setConfirmReset(true)}
+                title="Clear workspace and start with a fresh empty board"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E0D8] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#5A6570] transition hover:bg-[#F4F2EE] hover:text-[#182026]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span className="hidden xl:inline">Clear Workspace</span>
+              </button>
+            )
+          )}
+
+          {/* Active Role Badge & Switcher */}
+          {onChangeRole && (
+            <div className="relative inline-flex items-center">
+              <Shield className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-current opacity-80" />
+              <select
+                aria-label="Active workspace role"
+                title={roleMeta.shortDesc}
+                value={activeRole}
+                onChange={(e) => {
+                  setIsCreatingBoard(false)
+                  setIsRenamingBoard(false)
                   setConfirmReset(false)
+                  setConfirmDeleteBoard(false)
+                  onChangeRole(e.target.value)
                 }}
-                className="rounded bg-[#D95D39] px-1.5 py-0.5 font-semibold text-white hover:bg-[#B84A2A]"
+                className={`appearance-none rounded-full border py-1 pl-7 pr-6 text-xs font-semibold transition focus:outline-none ${roleMeta.badgeClass}`}
               >
-                Confirm
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmReset(false)}
-                className="rounded px-1.5 py-0.5 text-[#5A6570] hover:text-[#182026]"
-              >
-                Cancel
-              </button>
+                {ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {ROLE_META[r].label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 opacity-75" />
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setConfirmReset(true)}
-              title="Clear workspace and start with a fresh empty board"
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E0D8] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#5A6570] transition hover:bg-[#F4F2EE] hover:text-[#182026]"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">Clear Workspace</span>
-            </button>
           )}
         </div>
       </div>
 
       {/* Inline New Board Bar */}
-      {isCreatingBoard && (
+      {isCreatingBoard && canManageBoards && (
         <div className="border-t border-[#E5E0D8] bg-[#FAF8F5] px-4 py-3 sm:px-6">
           <form
             onSubmit={handleCreateSubmit}

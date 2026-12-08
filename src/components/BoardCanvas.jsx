@@ -14,10 +14,11 @@ import {
   horizontalListSortingStrategy,
   sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable'
-import { Layers, LayoutGrid, Plus, Share2, Sparkles, X } from 'lucide-react'
+import { Layers, LayoutGrid, Lock, Plus, Share2, Sparkles, Users, X } from 'lucide-react'
 import ListColumn, { ListOverlay } from './ListColumn'
 import { CardOverlay } from './CardItem'
 import { findListIdByCardId } from '../utils/reorder'
+import { ROLE_META } from '../utils/permissions'
 
 export default function BoardCanvas({
   board,
@@ -25,6 +26,9 @@ export default function BoardCanvas({
   cards,
   searchQuery,
   priorityFilter,
+  permissions,
+  activeRole = 'owner',
+  membersCount = 1,
   onAddList,
   onRenameList,
   onDeleteList,
@@ -35,7 +39,11 @@ export default function BoardCanvas({
   onOpenSummary,
   onOpenJsonModal,
   onOpenDashboard,
+  onOpenMembers,
 }) {
+  const canEditLists = permissions ? permissions.canEditLists : true
+  const canEditCards = permissions ? permissions.canEditCards : true
+  const roleMeta = ROLE_META[activeRole] || ROLE_META.owner
   const [activeDrag, setActiveDrag] = useState(null)
   const [isAddingList, setIsAddingList] = useState(false)
   const [newListTitle, setNewListTitle] = useState('')
@@ -114,8 +122,10 @@ export default function BoardCanvas({
     const { active } = event
     const type = active.data.current?.type
     if (type === 'list') {
+      if (!canEditLists) return
       setActiveDrag({ type: 'list', id: active.id })
     } else if (type === 'card') {
+      if (!canEditCards) return
       setActiveDrag({
         type: 'card',
         id: active.id,
@@ -125,6 +135,7 @@ export default function BoardCanvas({
   }
 
   function handleDragOver(event) {
+    if (!canEditCards) return
     const { active, over } = event
     if (!over) return
 
@@ -165,6 +176,7 @@ export default function BoardCanvas({
 
     const activeType = active.data.current?.type
     if (activeType === 'list') {
+      if (!canEditLists) return
       const overType = over.data.current?.type
       const targetListId =
         overType === 'list'
@@ -177,6 +189,7 @@ export default function BoardCanvas({
     }
 
     if (activeType === 'card') {
+      if (!canEditCards) return
       const sourceListId = findListIdByCardId(lists, board.listIds, active.id)
       if (!sourceListId) return
 
@@ -201,7 +214,7 @@ export default function BoardCanvas({
 
   function handleAddListSubmit(e) {
     e.preventDefault()
-    if (!newListTitle.trim()) return
+    if (!canEditLists || !newListTitle.trim()) return
     onAddList(board.id, newListTitle)
     setNewListTitle('')
     setIsAddingList(false)
@@ -229,6 +242,18 @@ export default function BoardCanvas({
           <span className="shrink-0 rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-medium text-white/90">
             {boardLists.length} list{boardLists.length === 1 ? '' : 's'}
           </span>
+          <span
+            className="hidden shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-white sm:inline-flex"
+            title={roleMeta.shortDesc}
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${roleMeta.dotClass}`} />
+            <span>{roleMeta.label}</span>
+            {!canEditCards && (
+              <span className="inline-flex items-center gap-0.5 border-l border-white/25 pl-1.5 text-[11px] font-medium text-white/85">
+                <Lock className="h-3 w-3" /> Read-only
+              </span>
+            )}
+          </span>
           {board.description && (
             <p className="hidden truncate border-l border-white/20 pl-3 text-xs text-white/80 lg:block">
               {board.description}
@@ -237,11 +262,22 @@ export default function BoardCanvas({
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          {onOpenMembers && (
+            <button
+              type="button"
+              onClick={onOpenMembers}
+              className="hidden items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-white/90 transition hover:bg-white/15 sm:inline-flex"
+            >
+              <Users className="h-3.5 w-3.5" />
+              <span>Members ({membersCount})</span>
+            </button>
+          )}
+
           {onOpenDashboard && (
             <button
               type="button"
               onClick={onOpenDashboard}
-              className="hidden items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-white/90 transition hover:bg-white/15 sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-white/90 transition hover:bg-white/15 md:inline-flex"
             >
               <LayoutGrid className="h-3.5 w-3.5" />
               <span>All Boards</span>
@@ -284,16 +320,20 @@ export default function BoardCanvas({
                 This board is empty
               </h2>
               <p className="mt-1 text-sm text-[#5A6570]">
-                Create your first list column (e.g., To Do, In Progress, Review, Done) to start organizing tasks.
+                {canEditLists
+                  ? 'Create your first list column (e.g., To Do, In Progress, Review, Done) to start organizing tasks.'
+                  : 'This board has no lists yet. Viewers have read-only access.'}
               </p>
-              <button
-                type="button"
-                onClick={() => setIsAddingList(true)}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#D95D39] px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-[#B84A2A]"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Add First List</span>
-              </button>
+              {canEditLists && (
+                <button
+                  type="button"
+                  onClick={() => setIsAddingList(true)}
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#D95D39] px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-[#B84A2A]"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Add First List</span>
+                </button>
+              )}
             </div>
           </div>
         ) : (
@@ -325,6 +365,8 @@ export default function BoardCanvas({
                       visibleCards={visibleCards}
                       totalCardsCount={listCards.length}
                       isFiltered={isFiltered}
+                      canEditLists={canEditLists}
+                      canEditCards={canEditCards}
                       onRenameList={onRenameList}
                       onDeleteList={(listId) => onDeleteList(board.id, listId)}
                       onAddCard={onAddCard}
@@ -335,51 +377,53 @@ export default function BoardCanvas({
               </SortableContext>
 
               {/* Add new list column (272px fixed width matching lists) */}
-              <div className="w-[272px] shrink-0">
-                {isAddingList ? (
-                  <form
-                    onSubmit={handleAddListSubmit}
-                    className="space-y-2.5 rounded-xl border border-[#E5E0D8] bg-[#F4F2EE] p-2.5 shadow-sm"
-                  >
-                    <input
-                      type="text"
-                      autoFocus
-                      value={newListTitle}
-                      onChange={(e) => setNewListTitle(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Escape') setIsAddingList(false)
-                      }}
-                      placeholder="Enter list title..."
-                      className="atom-input w-full rounded-md px-3 py-2 text-sm placeholder:text-[#5A6570]"
-                    />
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="submit"
-                        className="rounded-md bg-[#D95D39] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#B84A2A]"
-                      >
-                        Add List
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setIsAddingList(false)}
-                        aria-label="Cancel adding list"
-                        className="rounded-md p-1.5 text-[#5A6570] transition hover:bg-[#E5E0D8]/70 hover:text-[#182026]"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </form>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setIsAddingList(true)}
-                    className="flex w-full items-center gap-2 rounded-xl bg-white/15 px-3.5 py-2.5 text-sm font-semibold text-white backdrop-blur-xs transition hover:bg-white/25"
-                  >
-                    <Plus className="h-4 w-4" />
-                    <span>Add another list</span>
-                  </button>
-                )}
-              </div>
+              {canEditLists && (
+                <div className="w-[272px] shrink-0">
+                  {isAddingList ? (
+                    <form
+                      onSubmit={handleAddListSubmit}
+                      className="space-y-2.5 rounded-xl border border-[#E5E0D8] bg-[#F4F2EE] p-2.5 shadow-sm"
+                    >
+                      <input
+                        type="text"
+                        autoFocus
+                        value={newListTitle}
+                        onChange={(e) => setNewListTitle(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') setIsAddingList(false)
+                        }}
+                        placeholder="Enter list title..."
+                        className="atom-input w-full rounded-md px-3 py-2 text-sm placeholder:text-[#5A6570]"
+                      />
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="submit"
+                          className="rounded-md bg-[#D95D39] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#B84A2A]"
+                        >
+                          Add List
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsAddingList(false)}
+                          aria-label="Cancel adding list"
+                          className="rounded-md p-1.5 text-[#5A6570] transition hover:bg-[#E5E0D8]/70 hover:text-[#182026]"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsAddingList(true)}
+                      className="flex w-full items-center gap-2 rounded-xl bg-white/15 px-3.5 py-2.5 text-sm font-semibold text-white backdrop-blur-xs transition hover:bg-white/25"
+                    >
+                      <Plus className="h-4 w-4" />
+                      <span>Add another list</span>
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             <DragOverlay dropAnimation={{ duration: 160, easing: 'ease-out' }}>

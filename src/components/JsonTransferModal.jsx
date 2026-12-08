@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Check, Copy, Download, FileUp, Upload, X } from 'lucide-react'
+import { Check, Copy, Download, FileUp, Lock, Upload, X } from 'lucide-react'
 
-export default function JsonTransferModal({ isOpen, onClose, state, onImport }) {
+export default function JsonTransferModal({ isOpen, onClose, state, permissions, onImport }) {
+  const canImport = permissions ? permissions.canImport : true
   const [activeTab, setActiveTab] = useState('export')
   const [importText, setImportText] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
@@ -171,6 +172,27 @@ export default function JsonTransferModal({ isOpen, onClose, state, onImport }) 
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>Download .json</span>
+                </button>
+              </div>
+            </div>
+          ) : !canImport ? (
+            <div className="space-y-4 py-4">
+              <div className="flex items-start gap-3 rounded-xl border border-[#CBDCE5] bg-[#E6EEF3] p-4 text-xs text-[#264653]">
+                <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+                <div>
+                  <div className="font-semibold">Owner Access Required</div>
+                  <p className="mt-1 leading-relaxed">
+                    Importing and replacing workspace JSON is restricted to the <strong>Owner</strong> role. You can still export a backup snapshot from the Export JSON tab.
+                  </p>
+                </div>
+              </div>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-md bg-[#D95D39] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#B84A2A]"
+                >
+                  Close
                 </button>
               </div>
             </div>
