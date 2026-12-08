@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { AlertTriangle, X } from 'lucide-react'
 import { useBoardStorage } from './hooks/useBoardStorage'
 import TopBar from './components/TopBar'
+import WorkspaceDashboard from './components/WorkspaceDashboard'
 import BoardCanvas from './components/BoardCanvas'
 import CardModal from './components/CardModal'
 import SummaryDrawer from './components/SummaryDrawer'
@@ -30,6 +31,8 @@ export default function App() {
     importState,
   } = useBoardStorage()
 
+  const [activeView, setActiveView] = useState('board')
+  const [isCreatingBoard, setIsCreatingBoard] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [priorityFilter, setPriorityFilter] = useState('All')
   const [selectedCard, setSelectedCard] = useState(null)
@@ -76,16 +79,15 @@ export default function App() {
       : null
 
   return (
-    <div className="atom-glass-canvas relative flex h-screen flex-col overflow-hidden text-zinc-900">
-      {/* Subtle architectural dot grid and soft daylight orbs for Apple-style glass refraction */}
-      <div className="atom-dot-grid pointer-events-none absolute inset-0 opacity-70" />
-      <div className="pointer-events-none absolute -top-28 left-1/4 h-[26rem] w-[26rem] rounded-full bg-white/80 blur-3xl" />
-      <div className="pointer-events-none absolute bottom-0 right-1/4 h-[28rem] w-[28rem] rounded-full bg-slate-200/50 blur-3xl" />
-
+    <div className="flex h-screen flex-col overflow-hidden bg-[#FAF8F5] text-[#182026]">
       <TopBar
         boards={state.boards}
         activeBoard={activeBoard}
         syncStatus={syncStatus}
+        activeView={activeView}
+        onChangeView={setActiveView}
+        isCreatingBoard={isCreatingBoard}
+        onSetIsCreatingBoard={setIsCreatingBoard}
         onSelectBoard={(boardId) => {
           selectBoard(boardId)
           setSelectedCard(null)
@@ -110,10 +112,10 @@ export default function App() {
       />
 
       {storageRecovered && (
-        <div className="relative z-10 border-b border-black/[0.06] bg-white/70 px-4 py-2 text-xs text-zinc-700 backdrop-blur-md sm:px-6">
+        <div className="border-b border-[#EFE0B9] bg-[#FBF0D9] px-4 py-2 text-xs text-[#7A5112] sm:px-6">
           <div className="mx-auto flex max-w-[1800px] items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+              <AlertTriangle className="h-4 w-4 shrink-0 text-[#B84A2A]" />
               <span>
                 Corrupted localStorage data was detected and safely reset to a clean workspace.
               </span>
@@ -122,7 +124,7 @@ export default function App() {
               type="button"
               onClick={dismissStorageWarning}
               aria-label="Dismiss storage recovery notice"
-              className="rounded-lg p-1 text-zinc-500 transition hover:bg-black/5 hover:text-zinc-900"
+              className="rounded p-1 text-[#7A5112] transition hover:bg-black/5"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -130,21 +132,42 @@ export default function App() {
         </div>
       )}
 
-      {activeBoard && (
-        <BoardCanvas
-          board={activeBoard}
+      {activeView === 'dashboard' ? (
+        <WorkspaceDashboard
+          boards={state.boards}
+          activeBoard={activeBoard}
           lists={state.lists}
           cards={state.cards}
-          searchQuery={searchQuery}
-          priorityFilter={priorityFilter}
-          onAddList={addList}
-          onRenameList={renameList}
-          onDeleteList={deleteList}
-          onReorderLists={reorderLists}
-          onAddCard={addCard}
-          onOpenCard={(cardId, listId) => setSelectedCard({ cardId, listId })}
-          onMoveCard={moveCard}
+          syncStatus={syncStatus}
+          onSelectBoard={(boardId) => {
+            selectBoard(boardId)
+            setSelectedCard(null)
+            setActiveView('board')
+          }}
+          onOpenCreateBoard={() => setIsCreatingBoard(true)}
+          onDeleteBoard={deleteBoard}
+          onOpenSummary={() => setIsSummaryOpen(true)}
         />
+      ) : (
+        activeBoard && (
+          <BoardCanvas
+            board={activeBoard}
+            lists={state.lists}
+            cards={state.cards}
+            searchQuery={searchQuery}
+            priorityFilter={priorityFilter}
+            onAddList={addList}
+            onRenameList={renameList}
+            onDeleteList={deleteList}
+            onReorderLists={reorderLists}
+            onAddCard={addCard}
+            onOpenCard={(cardId, listId) => setSelectedCard({ cardId, listId })}
+            onMoveCard={moveCard}
+            onOpenSummary={() => setIsSummaryOpen(true)}
+            onOpenJsonModal={() => setIsJsonModalOpen(true)}
+            onOpenDashboard={() => setActiveView('dashboard')}
+          />
+        )
       )}
 
       {modalCard && selectedCard && (

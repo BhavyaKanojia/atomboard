@@ -1,25 +1,36 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { AlertTriangle, Calendar, CheckCircle2, CheckSquare, GripHorizontal } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, CheckSquare, Clock, GripHorizontal } from 'lucide-react'
 import { getChecklistStats, isCardOverdue, isDoneListTitle } from '../utils/boardAnalytics'
 
 const PRIORITY_STYLES = {
-  Critical: {
-    badge: 'border-rose-500/20 bg-rose-500/[0.08] text-rose-700',
-    dot: 'bg-rose-500',
-  },
-  High: {
-    badge: 'border-amber-500/25 bg-amber-500/[0.08] text-amber-800',
-    dot: 'bg-amber-500',
-  },
-  Medium: {
-    badge: 'border-black/[0.08] bg-black/[0.04] text-zinc-700',
-    dot: 'bg-zinc-600',
-  },
-  Low: {
-    badge: 'border-black/[0.06] bg-black/[0.025] text-zinc-500',
-    dot: 'bg-zinc-400',
-  },
+  Critical: 'border-[#F4C8BC] bg-[#FCE8E3] text-[#9E351B]',
+  High: 'border-[#EFE0B9] bg-[#FBF0D9] text-[#7A5112]',
+  Medium: 'border-[#CBDCE5] bg-[#E6EEF3] text-[#264653]',
+  Low: 'border-[#C5DEC9] bg-[#E3EFE6] text-[#1F4E37]',
+}
+
+const TAG_PALETTE = [
+  'border-[#C5DEC9] bg-[#E3EFE6] text-[#1F4E37]', // Sage green
+  'border-[#EFE0B9] bg-[#FBF0D9] text-[#7A5112]', // Amber ochre
+  'border-[#DFCCE8] bg-[#EFE7F5] text-[#55326B]', // Plum
+  'border-[#CBDCE5] bg-[#E6EEF3] text-[#264653]', // Slate blue
+  'border-[#F4C8BC] bg-[#FCE8E3] text-[#9E351B]', // Terracotta red
+]
+
+function getTagClass(tag) {
+  const lower = tag.toLowerCase()
+  if (lower.includes('bug')) return TAG_PALETTE[4]
+  if (lower.includes('calibrat') || lower.includes('design')) return TAG_PALETTE[1]
+  if (lower.includes('firmware') || lower.includes('front')) return TAG_PALETTE[0]
+  if (lower.includes('telemetr') || lower.includes('ai')) return TAG_PALETTE[2]
+  if (lower.includes('sim') || lower.includes('control')) return TAG_PALETTE[3]
+
+  let hash = 0
+  for (let i = 0; i < tag.length; i += 1) {
+    hash = (hash * 31 + tag.charCodeAt(i)) >>> 0
+  }
+  return TAG_PALETTE[hash % TAG_PALETTE.length]
 }
 
 function CardContent({ card, listTitle }) {
@@ -27,60 +38,56 @@ function CardContent({ card, listTitle }) {
   const doneColumn = isDoneListTitle(listTitle)
   const { total, completed } = getChecklistStats(card.checklist)
   const progressPct = total > 0 ? Math.round((completed / total) * 100) : 0
-  const priorityStyle = PRIORITY_STYLES[card.priority] || PRIORITY_STYLES.Medium
+  const priorityClass = PRIORITY_STYLES[card.priority] || PRIORITY_STYLES.Medium
 
   return (
-    <div className="space-y-2.5">
-      {/* Top row: minimal priority pill & subtle drag cue */}
-      <div className="flex items-center justify-between gap-2">
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium tracking-wide ${priorityStyle.badge}`}
-        >
-          <span className={`h-1.5 w-1.5 rounded-full ${priorityStyle.dot}`} />
-          {card.priority}
-        </span>
-        <GripHorizontal className="h-4 w-4 text-zinc-400 opacity-0 transition group-hover:opacity-100" />
+    <div className="space-y-2">
+      {/* Top row: refined category & priority pills + subtle drag cue */}
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-wrap gap-1">
+          <span
+            className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-semibold ${priorityClass}`}
+          >
+            {card.priority}
+          </span>
+          {card.tags &&
+            card.tags.map((tag) => (
+              <span
+                key={tag}
+                className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-semibold ${getTagClass(tag)}`}
+              >
+                {tag}
+              </span>
+            ))}
+        </div>
+        <GripHorizontal className="h-4 w-4 shrink-0 text-[#5A6570]/60 opacity-0 transition group-hover:opacity-100" />
       </div>
 
       {/* Title */}
-      <h4 className="text-sm font-medium leading-snug text-zinc-900">
+      <h4 className="text-sm font-semibold leading-snug text-[#182026]">
         {card.title}
       </h4>
-
-      {/* Domain tags */}
-      {card.tags && card.tags.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {card.tags.map((tag) => (
-            <span
-              key={tag}
-              className="rounded-md border border-black/[0.06] bg-black/[0.03] px-1.5 py-0.5 font-mono text-[10px] text-zinc-600"
-            >
-              {tag}
-            </span>
-          ))}
-        </div>
-      )}
 
       {/* Footer: due date & checklist progress */}
       {(card.dueDate || total > 0) && (
         <div className="space-y-1.5 pt-0.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5A6570]">
             {card.dueDate ? (
               <span
-                className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[11px] ${
+                className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium ${
                   overdue
-                    ? 'border border-rose-500/20 bg-rose-500/[0.08] font-medium text-rose-700'
+                    ? 'bg-[#FCE8E3] font-semibold text-[#9E351B]'
                     : doneColumn
-                      ? 'border border-emerald-600/20 bg-emerald-500/[0.08] text-emerald-700'
-                      : 'text-zinc-500'
+                      ? 'bg-[#E3EFE6] font-medium text-[#1F4E37]'
+                      : 'bg-[#F4F2EE] text-[#5A6570]'
                 }`}
               >
                 {overdue ? (
-                  <AlertTriangle className="h-3 w-3 text-rose-600" />
+                  <AlertTriangle className="h-3 w-3 text-[#9E351B]" />
                 ) : doneColumn ? (
-                  <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                  <CheckCircle2 className="h-3 w-3 text-[#1F4E37]" />
                 ) : (
-                  <Calendar className="h-3 w-3 text-zinc-400" />
+                  <Clock className="h-3 w-3 text-[#5A6570]" />
                 )}
                 <span>{card.dueDate}</span>
                 {overdue && <span className="ml-0.5 uppercase">Overdue</span>}
@@ -91,8 +98,8 @@ function CardContent({ card, listTitle }) {
 
             {total > 0 && (
               <span
-                className={`inline-flex items-center gap-1 font-mono text-[11px] ${
-                  completed === total ? 'text-emerald-600' : 'text-zinc-500'
+                className={`inline-flex items-center gap-1 text-[11px] font-medium ${
+                  completed === total ? 'text-[#1F4E37]' : 'text-[#5A6570]'
                 }`}
               >
                 <CheckSquare className="h-3 w-3" />
@@ -104,10 +111,10 @@ function CardContent({ card, listTitle }) {
           </div>
 
           {total > 0 && (
-            <div className="h-1 w-full overflow-hidden rounded-full bg-black/[0.07]">
+            <div className="h-1 w-full overflow-hidden rounded-full bg-[#E5E0D8]">
               <div
                 className={`h-full transition-all duration-300 ${
-                  completed === total ? 'bg-emerald-600' : 'bg-zinc-800'
+                  completed === total ? 'bg-[#2D6A4F]' : 'bg-[#D95D39]'
                 }`}
                 style={{ width: `${progressPct}%` }}
               />
@@ -121,7 +128,7 @@ function CardContent({ card, listTitle }) {
 
 export function CardOverlay({ card, listTitle }) {
   return (
-    <div className="glass-modal w-[296px] rotate-2 cursor-grabbing rounded-xl p-3.5">
+    <div className="kanban-card-shadow w-[256px] rotate-2 cursor-grabbing rounded-lg border border-[#D95D39]/40 bg-[#FFFFFF] p-3">
       <CardContent card={card} listTitle={listTitle} />
     </div>
   )
@@ -164,10 +171,10 @@ export default function CardItem({ card, listId, listTitle, onOpenCard }) {
           onOpenCard(card.id, listId)
         }
       }}
-      className={`group cursor-pointer select-none rounded-xl p-3.5 transition ${
+      className={`group cursor-pointer select-none rounded-lg p-3 transition ${
         isDragging
-          ? 'border border-dashed border-black/20 bg-white/40 opacity-45'
-          : 'glass-card'
+          ? 'border border-dashed border-[#D95D39]/50 bg-[#FFFFFF]/60 opacity-45'
+          : 'kanban-card-shadow border border-transparent bg-[#FFFFFF] hover:border-[#D95D39]/25 hover:bg-[#FAF9F6]'
       }`}
     >
       <CardContent card={card} listTitle={listTitle} />

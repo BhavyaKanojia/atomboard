@@ -126,7 +126,7 @@ export default function SummaryDrawer({ isOpen, onClose, board, lists, cards }) 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-zinc-900/20 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex justify-end bg-[#182026]/45 backdrop-blur-[3px]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -135,26 +135,28 @@ export default function SummaryDrawer({ isOpen, onClose, board, lists, cards }) 
         role="dialog"
         aria-modal="true"
         aria-label="Board AI Standup Summary"
-        className="glass-modal atom-scrollbar flex h-full w-full max-w-lg flex-col rounded-none border-y-0 border-r-0 border-l border-black/[0.08]"
+        className="atom-scrollbar flex h-full w-full max-w-lg flex-col border-l border-[#E5E0D8] bg-[#FFFFFF] shadow-2xl"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-black/[0.06] px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-[#E5E0D8] bg-[#FAF8F5] px-5 py-4">
           <div>
             <div className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-zinc-800" />
-              <h2 className="text-base font-semibold text-zinc-900">
+              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[#FDF3EE] text-[#D95D39]">
+                <Sparkles className="h-4 w-4" />
+              </div>
+              <h2 className="text-base font-bold text-[#182026]">
                 Engineering Standup Digest
               </h2>
             </div>
-            <p className="mt-0.5 text-xs text-zinc-500">
-              Board: <span className="font-medium text-zinc-800">{board.title}</span>
+            <p className="mt-1 text-xs text-[#5A6570]">
+              Board: <span className="font-semibold text-[#182026]">{board.title}</span>
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close summary drawer"
-            className="rounded-xl p-1.5 text-zinc-400 transition hover:bg-black/5 hover:text-zinc-900"
+            className="rounded-lg p-1.5 text-[#5A6570] transition hover:bg-[#E5E0D8]/60 hover:text-[#182026]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -165,8 +167,8 @@ export default function SummaryDrawer({ isOpen, onClose, board, lists, cards }) 
           {/* Source badge + refresh */}
           <div className="flex items-center justify-between gap-2">
             {activeDigest?.source === 'groq' || activeDigest?.source === 'gemini' ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] bg-zinc-900/[0.05] px-3 py-1 text-xs font-medium text-zinc-800">
-                <Sparkles className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F4C8BC] bg-[#FDF3EE] px-3 py-1 text-xs font-semibold text-[#B84A2A]">
+                <Sparkles className="h-3.5 w-3.5 text-[#D95D39]" />
                 <span>
                   {activeDigest.source === 'groq'
                     ? `Groq AI Standup (${activeDigest.model || 'Llama 3.3 70B'})`
@@ -174,7 +176,7 @@ export default function SummaryDrawer({ isOpen, onClose, board, lists, cards }) 
                 </span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/70 px-3 py-1 text-xs font-medium text-zinc-600">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E0D8] bg-[#F4F2EE] px-3 py-1 text-xs font-semibold text-[#5A6570]">
                 <Cpu className="h-3.5 w-3.5" />
                 <span>Local Deterministic Analyzer</span>
               </span>
@@ -184,9 +186,9 @@ export default function SummaryDrawer({ isOpen, onClose, board, lists, cards }) 
               type="button"
               onClick={generateSummary}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.08] bg-white/75 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-white hover:text-zinc-950 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E0D8] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-semibold text-[#182026] transition hover:bg-[#F4F2EE] disabled:opacity-50"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-3.5 w-3.5 text-[#5A6570] ${loading ? 'animate-spin' : ''}`} />
               <span>{loading ? 'Analyzing...' : 'Refresh'}</span>
             </button>
           </div>
@@ -194,41 +196,41 @@ export default function SummaryDrawer({ isOpen, onClose, board, lists, cards }) 
           {/* KPI Strip */}
           {activeDigest?.metrics && (
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              <div className="glass-card rounded-xl p-3">
-                <div className="font-mono text-[10px] uppercase text-zinc-400">
+              <div className="rounded-lg border border-[#E5E0D8] bg-[#FAF8F5] p-3">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#5A6570]">
                   Completion
                 </div>
-                <div className="mt-1 text-lg font-semibold text-emerald-600">
+                <div className="mt-1 text-lg font-bold text-[#1F4E37]">
                   {activeDigest.metrics.completionRate}%
                 </div>
               </div>
-              <div className="glass-card rounded-xl p-3">
-                <div className="font-mono text-[10px] uppercase text-zinc-400">
+              <div className="rounded-lg border border-[#E5E0D8] bg-[#FAF8F5] p-3">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#5A6570]">
                   Active
                 </div>
-                <div className="mt-1 text-lg font-semibold text-zinc-900">
+                <div className="mt-1 text-lg font-bold text-[#182026]">
                   {activeDigest.metrics.activeCards}
                 </div>
               </div>
-              <div className="glass-card rounded-xl p-3">
-                <div className="font-mono text-[10px] uppercase text-zinc-400">
+              <div className="rounded-lg border border-[#E5E0D8] bg-[#FAF8F5] p-3">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#5A6570]">
                   Overdue
                 </div>
                 <div
-                  className={`mt-1 text-lg font-semibold ${
+                  className={`mt-1 text-lg font-bold ${
                     activeDigest.metrics.overdueCount > 0
-                      ? 'text-rose-600'
-                      : 'text-zinc-700'
+                      ? 'text-[#9E351B]'
+                      : 'text-[#5A6570]'
                   }`}
                 >
                   {activeDigest.metrics.overdueCount}
                 </div>
               </div>
-              <div className="glass-card rounded-xl p-3">
-                <div className="font-mono text-[10px] uppercase text-zinc-400">
+              <div className="rounded-lg border border-[#E5E0D8] bg-[#FAF8F5] p-3">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#5A6570]">
                   Crit / High
                 </div>
-                <div className="mt-1 text-lg font-semibold text-amber-700">
+                <div className="mt-1 text-lg font-bold text-[#7A5112]">
                   {activeDigest.metrics.criticalHighActive}
                 </div>
               </div>
@@ -236,48 +238,48 @@ export default function SummaryDrawer({ isOpen, onClose, board, lists, cards }) 
           )}
 
           {/* Section 1: Executive Pulse */}
-          <section className="rounded-xl border border-black/[0.06] bg-white/60 p-4">
-            <h3 className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-zinc-900">
-              <Activity className="h-4 w-4 text-zinc-600" />
+          <section className="rounded-xl border border-[#E5E0D8] bg-[#F4F2EE] p-4">
+            <h3 className="mb-2.5 flex items-center gap-2 text-sm font-bold text-[#182026]">
+              <Activity className="h-4 w-4 text-[#264653]" />
               <span>1. Executive Pulse</span>
             </h3>
-            <ul className="space-y-2 text-sm leading-relaxed text-zinc-600">
+            <ul className="space-y-2 text-sm leading-relaxed text-[#5A6570]">
               {activeDigest?.executivePulse.map((item, idx) => (
                 <li key={idx} className="flex gap-2">
-                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-400" />
-                  <span>{item}</span>
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#264653]" />
+                  <span className="text-[#182026]">{item}</span>
                 </li>
               ))}
             </ul>
           </section>
 
           {/* Section 2: Bottlenecks & Risks */}
-          <section className="rounded-xl border border-black/[0.06] bg-white/60 p-4">
-            <h3 className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-zinc-900">
-              <AlertOctagon className="h-4 w-4 text-rose-600" />
+          <section className="rounded-xl border border-[#E5E0D8] bg-[#F4F2EE] p-4">
+            <h3 className="mb-2.5 flex items-center gap-2 text-sm font-bold text-[#182026]">
+              <AlertOctagon className="h-4 w-4 text-[#9E351B]" />
               <span>2. Bottlenecks &amp; Risks</span>
             </h3>
-            <ul className="space-y-2 text-sm leading-relaxed text-zinc-600">
+            <ul className="space-y-2 text-sm leading-relaxed text-[#5A6570]">
               {activeDigest?.bottlenecksAndRisks.map((item, idx) => (
                 <li key={idx} className="flex gap-2">
-                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500/80" />
-                  <span>{item}</span>
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D95D39]" />
+                  <span className="text-[#182026]">{item}</span>
                 </li>
               ))}
             </ul>
           </section>
 
           {/* Section 3: Recommended Next Actions */}
-          <section className="rounded-xl border border-black/[0.06] bg-white/60 p-4">
-            <h3 className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-zinc-900">
-              <ListChecks className="h-4 w-4 text-emerald-600" />
+          <section className="rounded-xl border border-[#E5E0D8] bg-[#F4F2EE] p-4">
+            <h3 className="mb-2.5 flex items-center gap-2 text-sm font-bold text-[#182026]">
+              <ListChecks className="h-4 w-4 text-[#1F4E37]" />
               <span>3. Recommended Next Actions</span>
             </h3>
-            <ul className="space-y-2 text-sm leading-relaxed text-zinc-600">
+            <ul className="space-y-2 text-sm leading-relaxed text-[#5A6570]">
               {activeDigest?.recommendedNextActions.map((item, idx) => (
                 <li key={idx} className="flex gap-2">
-                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600/80" />
-                  <span>{item}</span>
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2D6A4F]" />
+                  <span className="text-[#182026]">{item}</span>
                 </li>
               ))}
             </ul>
@@ -285,20 +287,20 @@ export default function SummaryDrawer({ isOpen, onClose, board, lists, cards }) 
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-black/[0.06] bg-black/[0.025] px-5 py-3.5">
+        <div className="flex items-center justify-between border-t border-[#E5E0D8] bg-[#F4F2EE] px-5 py-3.5">
           <button
             type="button"
             onClick={handleCopyMarkdown}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.08] bg-white/75 px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-white hover:text-zinc-950"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E0D8] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#182026] transition hover:bg-[#FAF8F5]"
           >
             {copied ? (
               <>
-                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                <Check className="h-3.5 w-3.5 text-[#1F4E37]" />
                 <span>Copied Markdown</span>
               </>
             ) : (
               <>
-                <Copy className="h-3.5 w-3.5" />
+                <Copy className="h-3.5 w-3.5 text-[#5A6570]" />
                 <span>Copy Standup Markdown</span>
               </>
             )}
@@ -307,7 +309,7 @@ export default function SummaryDrawer({ isOpen, onClose, board, lists, cards }) 
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl bg-zinc-900 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-zinc-800"
+            className="rounded-md bg-[#D95D39] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#B84A2A]"
           >
             Close
           </button>
