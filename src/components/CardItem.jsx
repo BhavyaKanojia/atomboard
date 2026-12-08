@@ -128,7 +128,7 @@ function CardContent({ card, listTitle, canEditCards = true }) {
   )
 }
 
-export function CardOverlay({ card, listTitle }) {
+export function CardOverlay({ card, listTitle, canEditCards = true }) {
   return (
     <div className="kanban-card-shadow w-[256px] rotate-2 cursor-grabbing rounded-lg border border-[#D95D39]/40 bg-[#FFFFFF] p-3">
       <CardContent card={card} listTitle={listTitle} canEditCards={canEditCards} />

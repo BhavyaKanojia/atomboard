@@ -96,17 +96,36 @@ export default function BoardCanvas({
       const pointerHits = pointerWithin(args)
       if (pointerHits.length > 0) {
         // Prefer card hit over parent list hit so inserting at exact position works cleanly
-        const cardHit = pointerHits.find((hit) => {
+        const cardHits = pointerHits.filter((hit) => {
           const container = args.droppableContainers.find((c) => c.id === hit.id)
           return container?.data.current?.type === 'card'
         })
+        const otherCardHit = cardHits.find((hit) => hit.id !== args.active.id)
+        const cardHit = otherCardHit || cardHits[0]
         if (cardHit) {
           lastOverIdRef.current = cardHit.id
           return [cardHit]
         }
 
-        lastOverIdRef.current = pointerHits[0].id
-        return [pointerHits[0]]
+        const listHit = pointerHits[0]
+        const listCardContainers = args.droppableContainers.filter(
+          (container) =>
+            container.data.current?.type === 'card' &&
+            container.data.current?.listId === listHit.id
+        )
+        if (listCardContainers.length > 0) {
+          const closestCardInList = closestCorners({
+            ...args,
+            droppableContainers: listCardContainers,
+          })
+          if (closestCardInList.length > 0) {
+            lastOverIdRef.current = closestCardInList[0].id
+            return closestCardInList
+          }
+        }
+
+        lastOverIdRef.current = listHit.id
+        return [listHit]
       }
 
       const cornerHits = closestCorners(args)
